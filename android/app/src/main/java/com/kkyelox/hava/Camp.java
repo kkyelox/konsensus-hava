@@ -38,6 +38,7 @@ public class Camp {
     public static class Window {
         public String start, end;
         public int len, score, minModels;
+        public boolean buffered, afterUnknown;
         public double dry, cloud, sunH, tmin, tmax, gust;
     }
 
@@ -95,6 +96,11 @@ public class Camp {
 
     public static boolean enabled(Context c) { return sp(c).getBoolean("camp_on", true); }
     public static void setEnabled(Context c, boolean on) { sp(c).edit().putBoolean("camp_on", on).apply(); }
+    /** Kamptan bir gün önce ve bir gün sonra da yağmursuz olsun mu? */
+    public static boolean buffer(Context c) { return sp(c).getBoolean("camp_buf", true); }
+    public static void setBuffer(Context c, boolean on) { sp(c).edit().putBoolean("camp_buf", on).apply(); }
+    static boolean dryDay(Day d) { return d.dry >= 0.75; }
+
     public static int minDays(Context c) { return sp(c).getInt("camp_min", 2); }
     public static void setMinDays(Context c, int d) { sp(c).edit().putInt("camp_min", d).apply(); }
 
@@ -140,8 +146,7 @@ public class Camp {
                 day.tmax = nx > 0 ? tx / nx : Double.NaN;
                 day.tmin = nn > 0 ? tn / nn : Double.NaN;
                 day.gust = ng > 0 ? gu / ng : 20;
-                // puan: kuru %45, güneş %25, sıcaklık %15, rüzgâr %15
-                double sunS = clamp((75 - day.cloud) / 55.0, 0, 1);
+                // puan: kuru %60, sıcaklık %20, rüzgâr %20 (bulut önemli değil)
                 double tempS = 0.6;
                 if (!Double.isNaN(day.tmax)) {
                     tempS = clamp((day.tmax - 4) / 12.0, 0, 1);
@@ -149,11 +154,11 @@ public class Camp {
                 }
                 if (!Double.isNaN(day.tmin) && day.tmin < 2) tempS *= clamp(1 + (day.tmin - 2) / 10.0, 0.2, 1);
                 double windS = clamp((55 - day.gust) / 30.0, 0, 1);
-                day.score = (int) Math.round(100 * (0.45 * day.dry + 0.25 * sunS + 0.15 * tempS + 0.15 * windS));
-                day.good = day.dry >= 0.75 && day.cloud <= 60 && day.gust < 50 && day.score >= 62;
+                day.score = (int) Math.round(100 * (0.60 * day.dry + 0.20 * tempS + 0.20 * windS));
+                day.good = day.dry >= 0.75 && day.gust < 50 && day.score >= 60;
                 r.days.add(day);
             }
-            r.win = findWindow(r.days, minDays(c), today());
+            r.win = findWindow(r.days, minDays(c), today(), buffer(c));
         } catch (Exception e) {
             r.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
@@ -162,35 +167,43 @@ public class Camp {
 
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
 
-    /** Yarından itibaren en yakın, en az minDays art arda iyi gün (en fazla 3 gün alınır). */
-    static Window findWindow(List<Day> days, int minDays, String today) {
+    /** Yarından itibaren en yakın, en az minDays art arda uygun gün (en fazla 3).
+     *  buffer: aralıktan bir gün önce ve bir gün sonra da yağmursuz olmalı. */
+    static Window findWindow(List<Day> days, int minDays, String today, boolean buffer) {
         for (int i = 0; i < days.size(); i++) {
             if (days.get(i).date.compareTo(today) <= 0) continue;
             int j = i;
-            while (j < days.size() && days.get(j).good) j++;
-            int run = j - i;
-            if (run >= minDays) {
-                int len = Math.min(run, 3);
-                Window w = new Window();
-                w.start = days.get(i).date;
-                w.end = days.get(i + len - 1).date;
-                w.len = len;
-                w.tmin = 99; w.tmax = -99; w.minModels = 99;
-                double dry = 0, cl = 0, sun = 0, gust = 0, sc = 0;
-                int ns = 0;
-                for (int k = i; k < i + len; k++) {
-                    Day d = days.get(k);
-                    dry += d.dry; cl += d.cloud; sc += d.score; gust = Math.max(gust, d.gust);
-                    if (!Double.isNaN(d.sunH)) { sun += d.sunH; ns++; }
-                    if (!Double.isNaN(d.tmin)) w.tmin = Math.min(w.tmin, d.tmin);
-                    if (!Double.isNaN(d.tmax)) w.tmax = Math.max(w.tmax, d.tmax);
-                    w.minModels = Math.min(w.minModels, d.n);
-                }
-                w.dry = dry / len; w.cloud = cl / len; w.score = (int) Math.round(sc / len); w.gust = gust;
-                w.sunH = ns > 0 ? sun / ns : Double.NaN;
-                return w;
+            while (j < days.size() && days.get(j).good && j - i < 3) j++;
+            int len = j - i;
+            if (len < minDays) continue;
+            boolean afterUnknown = false;
+            if (buffer) {
+                if (i > 0 && !dryDay(days.get(i - 1))) continue;          // önceki gün yağışlı
+                // sonraki gün yağışlıysa aralığı kısaltmayı dene
+                while (len >= minDays && i + len < days.size() && !dryDay(days.get(i + len))) len--;
+                if (len < minDays) continue;
+                afterUnknown = i + len >= days.size();
             }
-            if (run > 0) i = j - 1;
+            Window w = new Window();
+            w.start = days.get(i).date;
+            w.end = days.get(i + len - 1).date;
+            w.len = len;
+            w.buffered = buffer;
+            w.afterUnknown = afterUnknown;
+            w.tmin = 99; w.tmax = -99; w.minModels = 99;
+            double dry = 0, cl = 0, sun = 0, gust = 0, sc = 0;
+            int ns = 0;
+            for (int k = i; k < i + len; k++) {
+                Day d = days.get(k);
+                dry += d.dry; cl += d.cloud; sc += d.score; gust = Math.max(gust, d.gust);
+                if (!Double.isNaN(d.sunH)) { sun += d.sunH; ns++; }
+                if (!Double.isNaN(d.tmin)) w.tmin = Math.min(w.tmin, d.tmin);
+                if (!Double.isNaN(d.tmax)) w.tmax = Math.max(w.tmax, d.tmax);
+                w.minModels = Math.min(w.minModels, d.n);
+            }
+            w.dry = dry / len; w.cloud = cl / len; w.score = (int) Math.round(sc / len); w.gust = gust;
+            w.sunH = ns > 0 ? sun / ns : Double.NaN;
+            return w;
         }
         return null;
     }
@@ -227,12 +240,12 @@ public class Camp {
     }
 
     public static String summary(Window w) {
-        String sky = w.cloud < 30 ? "açık ve güneşli" : w.cloud < 50 ? "çoğunlukla güneşli" : "parçalı bulutlu";
+        String sky = w.cloud < 30 ? "güneşli" : w.cloud < 60 ? "parçalı bulutlu" : "bulutlu ama yağışsız";
         String wind = w.gust < 25 ? "rüzgâr hafif" : w.gust < 40 ? "rüzgâr orta" : "rüzgâr sert";
         return "Yağmur ihtimali ~%" + Math.round((1 - w.dry) * 100) + " · " + sky
-                + (Double.isNaN(w.sunH) ? "" : " (~" + Math.round(w.sunH) + " sa güneş)")
                 + " · " + Math.round(w.tmin) + "…" + Math.round(w.tmax) + "°C · " + wind
                 + (w.tmin < 0 ? " · ❄️ gece donu, kışlık uyku tulumu" : "")
+                + (w.buffered ? (w.afterUnknown ? " · önceki gün kuru (sonraki gün henüz tahmin dışı)" : " · önceki ve sonraki gün de kuru") : "")
                 + " · güven " + confidence(w);
     }
 
@@ -276,7 +289,7 @@ public class Camp {
             sp(c).edit().remove(k).apply();
             if (notify && prevStart.compareTo(today()) > 0) {
                 post(c, r.city, "⛺ " + r.city.name + ": kamp aralığı bozuldu",
-                        "Daha önce önerilen aralık artık uygun görünmüyor (yağış ya da bulut arttı). Yeni uygun aralık bulunca haber vereceğim.");
+                        "Daha önce önerilen aralık artık uygun görünmüyor (yağış ya da rüzgâr arttı). Yeni uygun aralık bulunca haber vereceğim.");
             }
         }
     }

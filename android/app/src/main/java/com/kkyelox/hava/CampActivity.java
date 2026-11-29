@@ -70,7 +70,7 @@ public class CampActivity extends Activity {
         setContentView(sv);
 
         root.addView(text("⛺ Kamp günü bulucu", 23, Color.parseColor("#14532D"), true));
-        root.addView(text("Seçtiğin illerde önümüzdeki 16 günü 8 hava modeliyle tarar; art arda yağmursuz ve güneşli günler bulunca bildirim gönderir. 6 saatte bir kontrol eder.", 13.5f, Color.parseColor("#475569"), false));
+        root.addView(text("Seçtiğin illerde önümüzdeki 16 günü 8 hava modeliyle tarar; art arda yağmursuz günler bulunca bildirim gönderir (bulutlu olabilir). 6 saatte bir kontrol eder.", 13.5f, Color.parseColor("#475569"), false));
 
         CheckBox on = new CheckBox(this);
         on.setText("Bildirim gönder");
@@ -96,6 +96,13 @@ public class CampActivity extends Activity {
         (Camp.minDays(app) >= 3 ? r3 : r2).setChecked(true);
         rg.setOnCheckedChangeListener((g, id) -> { Camp.setMinDays(app, id == r3.getId() ? 3 : 2); refresh(); });
         root.addView(rg);
+
+        CheckBox buf = new CheckBox(this);
+        buf.setText("Bir gün öncesi ve sonrası da yağmursuz olsun (yer kuru, çadır kuru toplanır)");
+        buf.setTextSize(14);
+        buf.setChecked(Camp.buffer(app));
+        buf.setOnCheckedChangeListener((v, c) -> { Camp.setBuffer(app, c); refresh(); });
+        root.addView(buf);
 
         root.addView(text("İller", 13, Color.parseColor("#64748B"), true));
         cityList = new LinearLayout(this);
@@ -133,7 +140,7 @@ public class CampActivity extends Activity {
         results.setOrientation(LinearLayout.VERTICAL);
         root.addView(results);
 
-        root.addView(text("Puan: yağmursuzluk %45 (modellerin kaçı kuru diyor), güneş %25 (bulut), sıcaklık %15, rüzgâr %15. Yeşil gün = en az modellerin %75'i kuru, bulut ≤%60, hamle <50 km/sa. 10 günden uzak tarihler az modele dayanır; bildirim gelse de yaklaşınca tekrar bak — aralık bozulursa ayrıca haber verilir.",
+        root.addView(text("Puan: yağmursuzluk %60 (modellerin kaçı kuru diyor), sıcaklık %20, rüzgâr %20 — bulut puanı etkilemez. Yeşil gün = modellerin en az %75'i kuru ve hamle <50 km/sa. 10 günden uzak tarihler az modele dayanır; bildirim gelse de yaklaşınca tekrar bak — aralık bozulursa ayrıca haber verilir.",
                 12, Color.parseColor("#64748B"), false));
 
         drawCities();
@@ -258,7 +265,7 @@ public class CampActivity extends Activity {
                 c.setOrientation(LinearLayout.VERTICAL);
                 c.setGravity(Gravity.CENTER_HORIZONTAL);
                 c.setPadding(dp(4), dp(4), dp(4), dp(4));
-                int bg = inWin ? Color.parseColor("#BBF7D0") : d.good ? Color.parseColor("#DCFCE7") : d.dry < 0.5 ? Color.parseColor("#DBEAFE") : Color.parseColor("#F1F5F9");
+                int bg = inWin ? Color.parseColor("#86EFAC") : d.good ? Color.parseColor("#DCFCE7") : d.dry < 0.5 ? Color.parseColor("#DBEAFE") : Color.parseColor("#F1F5F9");
                 c.setBackground(box(bg, 10));
                 String ds = Camp.dayShort(d.date);
                 String[] parts = ds.split(" ");
