@@ -45,6 +45,8 @@ main{margin-top:-58px;padding:0 12px 40px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
 .tabs button{border:0;background:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .tabs button.on{background:var(--acc);color:#fff}
+.wi{display:inline-block;vertical-align:middle;overflow:visible}
+td .wi{font-size:22px}
 .view{display:none}.view.on{display:block}
 h2{font-size:17px;margin:0 0 4px}
 h3{font-size:15px;margin:14px 0 6px}
@@ -555,7 +557,9 @@ function buildForecast(){
     const sig=Math.max(rmseHourly(Lw),spread,ensSd||0);
     const thunder=codes.filter(c=>c>=95).length>=Math.max(2,codes.length/3);
     const fog=codes.filter(c=>c===45||c===48).length>codes.length/2;
-    F.hours.push({t,d,L,temp,spread,sig,ensSd,prec,pop,wind,dir,gust:G.length?mean(G):null,rh:mean(RH),cloud:mean(CC),pres:mean(PR),thunder,fog,per,n:T.length});
+    const snowF=codes.length?codes.filter(c=>(c>=71&&c<=77)||c===85||c===86).length/codes.length:0;
+    const showerF=codes.length?codes.filter(c=>(c>=80&&c<=82)||c>=95).length/codes.length:0;
+    F.hours.push({t,d,L,temp,spread,sig,ensSd,prec,pop,wind,dir,gust:G.length?mean(G):null,rh:mean(RH),cloud:mean(CC),pres:mean(PR),thunder,fog,snowF,showerF,per,n:T.length});
   });
   // günlükler
   const byD={};F.hours.forEach(h=>(byD[h.d]=byD[h.d]||[]).push(h));
@@ -591,24 +595,85 @@ function buildForecast(){
     // kararlılık: bugünkü çalıştırma vs dünkü
     const ch=[];for(const m of MODELS){const p=D.prev[m.id];if(!p)continue;const a0=daily(p.time,p.temperature_2m,'max')[d],a1=daily(p.time,p['temperature_2m_previous_day1'],'max')[d];if(ok(a0)&&ok(a1))ch.push(Math.abs(a0-a1))}
     const day=hs.filter(h=>{const hr=+h.t.slice(11,13);return hr>=9&&hr<=18});
+    const wetH=hs.filter(h=>h.prec>=0.1),wsum=wetH.reduce((s,h)=>s+h.prec,0)||1;
+    const peak=Math.max(0,...hs.map(h=>h.prec));
+    const snowF=wetH.length?wetH.reduce((s,h)=>s+h.snowF*h.prec,0)/wsum:0;
+    const showerF=wetH.length?wetH.reduce((s,h)=>s+h.showerF*h.prec,0)/wsum:0;
+    const tWet=wetH.length?wetH.reduce((s,h)=>s+h.temp*h.prec,0)/wsum:null;
     F.days.push({d,L,tmax,tmin,sig,conf:erf(2/(sig*SQ2)),spread,ensSd,pop:clamp(pop,0,1),pEns,pDet,psum,
       wind:Math.max(...hs.map(h=>h.wind||0)),gust:Math.max(...hs.map(h=>h.gust||0)),
       cloud:mean(day.map(h=>h.cloud)),thunder:hs.some(h=>h.thunder),fog:day.filter(h=>h.fog).length>4,
-      change:ch.length?mean(ch):null,damp,clim:c,nModels:mx.length,nEns:emx.length});
+      change:ch.length?mean(ch):null,damp,clim:c,nModels:mx.length,nEns:emx.length,peak,snowF,showerF,tWet});
   }
 }
 
-/* ---- ikon ---- */
-function iconOf({cloud,prec=0,psum,pop,temp,thunder,fog,night}){
-  const wet=psum!=null?(psum>=1&&pop>=0.4):(prec>=0.1);
-  if(thunder&&wet)return['⛈️','Gök gürültülü sağanak'];
-  if(wet){if(temp!=null&&temp<=1)return['🌨️','Kar'];const heavy=psum!=null?psum>=10:prec>=2.5;return heavy?['🌧️','Kuvvetli yağmur']:(cloud!=null&&cloud<70?['🌦️','Sağanak']:['🌧️','Yağmur'])}
-  if(fog)return['🌫️','Sis'];
+/* ---- ikon: yağış türü + yoğunluk, SVG çizim ---- */
+/* yağış niteliği: tür (rain/snow/sleet), seviye 1-4 (damla sayısı), sağanak mı */
+function precipKind({rate=0,sum=null,snowF=0,showerF=0,temp=null,thunder=false}){
+  let type='rain';
+  if(snowF>=0.5||(temp!=null&&temp<=0))type='snow';
+  else if(snowF>=0.2||(temp!=null&&temp<=1.5))type='sleet';
+  let lv=rate<0.3?1:rate<1.5?2:rate<4?3:4;
+  if(type==='snow')lv=rate<0.2?1:rate<0.8?2:rate<2?3:4;
+  if(sum!=null){if(sum>=40)lv=4;else if(sum>=20)lv=Math.max(lv,3);else if(sum>=8)lv=Math.max(lv,2)}
+  const shower=thunder||showerF>=0.4;
+  const adj=['','Çok hafif','Hafif','Orta şiddette','Kuvvetli'][lv];
+  let text;
+  if(type==='snow')text=['','Hafif kar serpintisi','Hafif kar','Kar','Yoğun kar'][lv]+(shower?' sağanağı':'');
+  else if(type==='sleet')text=lv>=3?'Yoğun karla karışık yağmur':'Karla karışık yağmur';
+  else if(thunder)text=(lv>=4?'Kuvvetli ':'')+'Gök gürültülü sağanak';
+  else if(shower)text=lv<=1?'Çok hafif sağanak':adj+' sağanak';
+  else text=lv<=1?'Çisenti':adj+' yağmur';
+  return{type,lv,shower,thunder,text};
+}
+function wxSvg({sky='cloud',night=false,pk=null}){
+  const S=[];const cy=pk?-5:0;
+  const sun=(x,y,r)=>{let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="#FBBF24"/>`;for(let k=0;k<8;k++){const an=k*Math.PI/4,x1=x+Math.cos(an)*(r+3),y1=y+Math.sin(an)*(r+3),x2=x+Math.cos(an)*(r+7),y2=y+Math.sin(an)*(r+7);g+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>`}return g};
+  const moon=(x,y,r)=>`<path d="M${x+r*0.3} ${y-r}A${r} ${r} 0 1 0 ${x+r} ${y+r*0.35}A${r*0.8} ${r*0.8} 0 0 1 ${x+r*0.3} ${y-r}z" fill="#FDE68A"/>`;
+  const cloud=(dx,dy,col,sc=1)=>`<g transform="translate(${dx} ${dy}) scale(${sc})" fill="${col}"><circle cx="22" cy="32" r="9"/><circle cx="34" cy="26" r="12"/><circle cx="46" cy="33" r="8"/><rect x="13" y="31" width="41" height="10" rx="5"/></g>`;
+  const drop=(x,y,slant)=>`<path transform="rotate(${slant?22:0} ${x} ${y})" d="M${x} ${y-5}q3.4 4.4 3.4 6.6a3.4 3.4 0 0 1-6.8 0q0-2.2 3.4-6.6z" fill="#2563EB"/>`;
+  const flake=(x,y)=>{let g='';for(let k=0;k<3;k++){const an=k*Math.PI/3;g+=`<line x1="${(x-Math.cos(an)*4).toFixed(1)}" y1="${(y-Math.sin(an)*4).toFixed(1)}" x2="${(x+Math.cos(an)*4).toFixed(1)}" y2="${(y+Math.sin(an)*4).toFixed(1)}" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>`}return g};
+  if(pk){
+    const dark=pk.lv>=3||pk.thunder?'#64748B':'#94A3B8';
+    if(pk.shower&&!pk.thunder&&pk.lv<=3)S.push(night?moon(16,16,8):sun(17,17,7));
+    S.push(cloud(0,cy,dark));
+    const xs={1:[33],2:[26,40],3:[21,33,45],4:[18,27,36,45]}[pk.lv];
+    xs.forEach((x,i)=>{const y=i%2?55:48;
+      if(pk.type==='snow')S.push(flake(x,y));
+      else if(pk.type==='sleet')S.push(i%2?flake(x,y):drop(x,y,pk.shower));
+      else S.push(drop(x,y,pk.shower))});
+    if(pk.thunder)S.push(`<path d="M36 34l-7 11h5l-3 10 10-13h-5l3-8z" fill="#FACC15" stroke="#CA8A04" stroke-width="1"/>`);
+  }else if(sky==='fog'){
+    S.push(cloud(0,-6,'#CBD5E1'));for(const y of [44,50,56])S.push(`<line x1="${y===50?16:12}" y1="${y}" x2="${y===50?48:52}" y2="${y}" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>`);
+  }else if(sky==='clear'){S.push(night?moon(30,30,14):sun(32,32,11))}
+  else if(sky==='few'){S.push(night?moon(22,22,11):sun(23,23,9));S.push(cloud(8,10,'#E2E8F0',0.82))}
+  else if(sky==='partly'){S.push(night?moon(18,18,9):sun(19,19,8));S.push(cloud(2,4,'#CBD5E1'))}
+  else S.push(cloud(0,2,'#94A3B8'));
+  return`<svg class="wi" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">${S.join('')}</svg>`;
+}
+function iconOf({cloud,prec=0,psum,pop,peak,temp,thunder,fog,night,snowF=0,showerF=0,tWet}){
+  const daily=psum!=null;
+  const wet=daily?((psum>=1&&pop>=0.4)||(psum>=0.3&&pop>=0.6)):(prec>=0.1);
+  if(wet){
+    const pk=precipKind({rate:daily?(peak||psum/8):prec,sum:daily?psum:null,snowF,showerF,temp:tWet!=null?tWet:temp,thunder});
+    return[wxSvg({pk,night}),pk.text];
+  }
+  if(fog)return[wxSvg({sky:'fog'}),'Sis'];
   if(cloud==null)return['❔','–'];
-  if(cloud<20)return night?['🌙','Açık']:['☀️','Güneşli'];
-  if(cloud<50)return night?['🌙','Az bulutlu']:['🌤️','Az bulutlu'];
-  if(cloud<85)return['⛅','Parçalı bulutlu'];
-  return['☁️','Kapalı'];
+  if(cloud<20)return[wxSvg({sky:'clear',night}),night?'Açık':'Güneşli'];
+  if(cloud<50)return[wxSvg({sky:'few',night}),'Az bulutlu'];
+  if(cloud<85)return[wxSvg({sky:'partly',night}),'Parçalı bulutlu'];
+  return[wxSvg({sky:'overcast'}),'Kapalı'];
+}
+/* anlık hava (WMO kodu) */
+function curIcon(code,night){
+  if(code==null)return'❔';
+  if(code===0)return wxSvg({sky:'clear',night});if(code===1)return wxSvg({sky:'few',night});if(code===2)return wxSvg({sky:'partly',night});if(code===3)return wxSvg({sky:'overcast'});
+  if(code===45||code===48)return wxSvg({sky:'fog'});
+  const m={51:['rain',1,0],53:['rain',2,0],55:['rain',2,0],56:['sleet',1,0],57:['sleet',2,0],61:['rain',2,0],63:['rain',3,0],65:['rain',4,0],66:['sleet',2,0],67:['sleet',3,0],
+    71:['snow',1,0],73:['snow',3,0],75:['snow',4,0],77:['snow',1,0],80:['rain',2,1],81:['rain',3,1],82:['rain',4,1],85:['snow',2,1],86:['snow',4,1],95:['rain',3,1,1],96:['rain',3,1,1],99:['rain',4,1,1]}[code];
+  if(!m)return wxSvg({sky:'overcast'});
+  return wxSvg({night,pk:{type:m[0],lv:m[1],shower:!!m[2],thunder:!!m[3]}});
 }
 const WMO={0:'Açık',1:'Çoğunlukla açık',2:'Parçalı bulutlu',3:'Kapalı',45:'Sis',48:'Kırağılı sis',51:'Hafif çisenti',53:'Çisenti',55:'Yoğun çisenti',61:'Hafif yağmur',63:'Yağmur',65:'Kuvvetli yağmur',66:'Dondurucu yağmur',67:'Dondurucu yağmur',71:'Hafif kar',73:'Kar',75:'Yoğun kar',77:'Kar taneleri',80:'Hafif sağanak',81:'Sağanak',82:'Şiddetli sağanak',85:'Kar sağanağı',86:'Yoğun kar sağanağı',95:'Gök gürültülü fırtına',96:'Dolu ile fırtına',99:'Dolu ile fırtına'};
 const WICON=c=>c==null?'❔':c===0?'☀️':c<=2?'🌤️':c===3?'☁️':c<=48?'🌫️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':c<=86?'🌨️':'⛈️';
@@ -630,7 +695,7 @@ function renderNow(){
   if(D.main.daily){const i=D.main.daily.time.indexOf(F.today);if(i>=0){sr=D.main.daily.sunrise[i].slice(11);ss=D.main.daily.sunset[i].slice(11);uv=D.main.daily.uv_index_max[i]}}
   const nm=Object.keys(D.fc).length,ne=Object.values(D.ens).reduce((s,e)=>s+e.temp.length,0);
   const tile=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  $('#nowCard').innerHTML=`<div class="hero"><div class="ic">${night&&c.weather_code<=1?'🌙':WICON(c.weather_code)}</div>
+  $('#nowCard').innerHTML=`<div class="hero"><div class="ic">${curIcon(c.weather_code,night)}</div>
     <div><div class="loc">${esc(LOC.name)}</div><div class="t">${fmt(c.temperature_2m)}°</div><div class="desc">${WMO[c.weather_code]||''}</div>
     ${d0?`<div class="hl">En yüksek ${fmt(d0.tmax)}° · En düşük ${fmt(d0.tmin)}°</div>`:''}</div></div>
     <div class="tiles">
@@ -646,14 +711,30 @@ function renderNow(){
     <p class="note" style="margin:10px 0 0">${nm} model + ${ne} senaryo birleştirildi · ${esc(LOC.sub||'')} · ${c.time.slice(11)} itibarıyla · 🔄 2 dk’da bir yenilenir</p>`;
 }
 const uvTxt=u=>u<3?' düşük':u<6?' orta':u<8?' yüksek':' çok yüksek';
+/* önümüzdeki saatlerde ilk yağış olayı: ne zaman, ne tür, ne şiddette */
+function precipEvent(hs){
+  const isWet=h=>h.prec>=0.1&&(h.pop||0)>=0.4;
+  const i=hs.findIndex(isWet);if(i<0)return null;
+  let j=i;while(j+1<hs.length&&(isWet(hs[j+1])||(j+2<hs.length&&isWet(hs[j+2]))))j++;
+  const ev=hs.slice(i,j+1).filter(isWet);const sum=ev.reduce((a,h)=>a+h.prec,0)||0.1;
+  const peakH=ev.reduce((m,h)=>h.prec>m.prec?h:m,ev[0]);
+  const pk=precipKind({rate:peakH.prec,sum,snowF:ev.reduce((a,h)=>a+h.snowF*h.prec,0)/sum,showerF:ev.reduce((a,h)=>a+h.showerF*h.prec,0)/sum,
+    temp:ev.reduce((a,h)=>a+h.temp*h.prec,0)/sum,thunder:ev.some(h=>h.thunder)});
+  const em=pk.thunder?'⛈️':pk.type==='snow'?'❄️':pk.type==='sleet'?'🌨️':pk.shower?'🌦️':'🌧️';
+  const end=String((+hs[j].t.slice(11,13)+1)%24).padStart(2,'0')+':00';
+  const day=hs[i].d!==F.today?dname(hs[i].d,F.today)+' ':'';
+  const how=pk.shower?'kısa süreli ama ani başlayıp biten':'sürekli, yayılmış';
+  return `${em} <b>${pk.text}</b> bekleniyor: ${day}${hs[i].t.slice(11,16)}–${end} (${how}; saatte en fazla ~${fmt(peakH.prec,1)} mm, toplam ~${fmt(sum,1)} mm).`;
+}
 function renderSummary(){
   const ds=F.days;if(!ds.length){$('#summary').innerHTML='<p class="mute">Tahmin üretilemedi.</p>';return}
   const L=[];const nxt=F.hours.filter(h=>h.t>=F.now).slice(0,24);
   if(nxt.length){const mx=Math.max(...nxt.map(h=>h.pop||0));const tmn=Math.min(...nxt.map(h=>h.temp)),tmx=Math.max(...nxt.map(h=>h.temp));
     const rainH=nxt.find(h=>(h.pop||0)>=0.5);
-    L.push(`🕐 Önümüzdeki 24 saatte sıcaklık <b>${fmt(tmn)}° ile ${fmt(tmx)}°</b> arasında. `+(rainH?`Yağış en erken <b>${rainH.t.slice(11,16)}</b> civarı bekleniyor (olasılık %${fmt(rainH.pop*100)}).`:mx>=0.25?`Yağış ihtimali düşük-orta (en fazla %${fmt(mx*100)}).`:'Yağış beklenmiyor.'))}
+    L.push(`🕐 Önümüzdeki 24 saatte sıcaklık <b>${fmt(tmn)}° ile ${fmt(tmx)}°</b> arasında. `+(rainH?`Yağış en erken <b>${rainH.t.slice(11,16)}</b> civarı bekleniyor (olasılık %${fmt(rainH.pop*100)}).`:mx>=0.25?`Yağış ihtimali düşük-orta (en fazla %${fmt(mx*100)}).`:'Yağış beklenmiyor.'))
+    const ev=precipEvent(nxt);if(ev)L.push(ev);}
   const wk=ds.filter(d=>d.L>=1&&d.L<=7);
-  const rainy=wk.filter(d=>d.pop>=0.6).map(d=>dname(d.d,F.today));if(rainy.length)L.push(`🌧️ Yağışlı görünen günler: <b>${rainy.join(', ')}</b>.`);
+  const rainy=wk.filter(d=>d.pop>=0.6).map(d=>`${dname(d.d,F.today)} <span class="mute">(${dayKind(d).toLocaleLowerCase('tr')})</span>`);if(rainy.length)L.push(`🌧️ Yağışlı görünen günler: <b>${rainy.join(', ')}</b>.`);
   for(let i=1;i<Math.min(ds.length,8);i++){const df=ds[i].tmax-ds[i-1].tmax;if(Math.abs(df)>=4){L.push(`🌡️ <b>${dname(ds[i].d,F.today)}</b> belirgin bir ${df<0?'soğuma':'ısınma'} var (en yüksek ${fmt(ds[i-1].tmax)}° → ${fmt(ds[i].tmax)}°).`);break}}
   const windy=ds.filter(d=>d.L<=7&&d.gust>=50);if(windy.length)L.push(`🌬️ Kuvvetli rüzgâr: ${windy.map(d=>`<b>${dname(d.d,F.today)}</b> (hamle ${fmt(d.gust)} km/sa)`).join(', ')}.`);
   const frost=ds.filter(d=>d.L<=7&&d.tmin<=0);if(frost.length)L.push(`❄️ Don riski: ${frost.map(d=>dname(d.d,F.today)).join(', ')}.`);
@@ -662,7 +743,8 @@ function renderSummary(){
   const big=ds.filter(d=>d.L>=1&&d.L<=5&&d.spread>=2.5);if(big.length)L.push(`🤔 Modeller ${big.map(d=>dname(d.d,F.today)).join(', ')} için anlaşamıyor (yayılım ≥2,5°C).`);
   const ic=['🕐','🌧️','🌡️','🌬️','❄️','📉','🤔'];$('#summary').innerHTML=`<div class="summary bul"><ul>${L.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`;
 }
-function dayIcon(d){return iconOf({cloud:d.cloud,psum:d.psum,pop:d.pop,temp:(d.tmax+d.tmin)/2,thunder:d.thunder,fog:d.fog})}
+function dayKind(d){return d.psum>=0.2?precipKind({rate:d.peak||d.psum/8,sum:d.psum,snowF:d.snowF,showerF:d.showerF,temp:d.tWet!=null?d.tWet:(d.tmax+d.tmin)/2,thunder:d.thunder}).text:'eser miktarda yağış'}
+function dayIcon(d){return iconOf({cloud:d.cloud,psum:d.psum,pop:d.pop,peak:d.peak,temp:(d.tmax+d.tmin)/2,tWet:d.tWet,thunder:d.thunder,fog:d.fog,snowF:d.snowF,showerF:d.showerF})}
 function renderDays(){
   renderHourStrip();renderDayList('#dayList');renderDayList('#dayList2');
   $('#dayStrip').innerHTML=F.days.map(d=>{const[ic,tx]=dayIcon(d);return`<div class="day" title="${tx}" onclick="showTab('gunluk')"><div class="dn">${dname(d.d,F.today)}</div><div class="dd">${dshort(d.d)}</div><div class="i">${ic}</div><div><span class="mx">${fmt(d.tmax)}°</span> <span class="mn">${fmt(d.tmin)}°</span></div><div class="pp">💧 %${fmt(d.pop*100)}</div><span class="badge ${confCls(d.conf)}">%${fmt(d.conf*100)} güven</span></div>`}).join('');
@@ -676,7 +758,7 @@ function renderDays(){
 function renderHourStrip(){
   const start=Math.max(F.hours.findIndex(h=>h.t>=F.now.slice(0,13)),0);
   const hs=F.hours.slice(start,start+25);
-  $('#hStrip').innerHTML=hs.map((h,k)=>{const hr=+h.t.slice(11,13);const[ic]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,night:hr<7||hr>=18});
+  $('#hStrip').innerHTML=hs.map((h,k)=>{const hr=+h.t.slice(11,13);const[ic]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,snowF:h.snowF,showerF:h.showerF,night:hr<7||hr>=18});
     return`<div class="hs${k===0?' cur':''}"><div class="h">${k===0?'Şimdi':(hr===0?dname(h.d,F.today):String(hr).padStart(2,'0'))}</div><div class="i">${ic}</div><div class="t">${fmt(h.temp)}°</div><div class="p">${(h.pop||0)>=0.2?'%'+fmt(h.pop*100):''}</div></div>`}).join('');
 }
 function renderDayList(id){
@@ -714,7 +796,7 @@ function renderSheet(){
     <div class="sh-nav"><button ${idx<=0?'disabled':''} onclick="openDay('${idx>0?F.days[idx-1].d:''}')">‹ Önceki gün</button><button ${idx>=F.days.length-1?'disabled':''} onclick="openDay('${idx<F.days.length-1?F.days[idx+1].d:''}')">Sonraki gün ›</button></div>
     <div class="chart sm" style="height:170px"><canvas id="cSh"></canvas></div>`;
   if(day&&day.L>=8)html+=`<p class="note">Bu gün 8+ gün ileride; saatlik değerler eğilim olarak okunmalı.</p>`;
-  html+='<div style="margin-top:8px">'+hs.map(h=>{const hr=+h.t.slice(11,13);const[i2]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,night:hr<7||hr>=18});
+  html+='<div style="margin-top:8px">'+hs.map(h=>{const hr=+h.t.slice(11,13);const[i2]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,snowF:h.snowF,showerF:h.showerF,night:hr<7||hr>=18});
     const past=h.t.slice(0,13)<F.now.slice(0,13);
     const rain=(h.pop||0)>=0.1||h.prec>=0.1?`💧 %${fmt((h.pop||0)*100)}${h.prec>=0.1?' · '+fmt(h.prec,1)+' mm':''}`:'<span class="mute">—</span>';
     return`<div class="hr${past?' past':''}"><div class="tm">${h.t.slice(11,16)}</div><div class="ic">${i2}</div><div class="tp">${fmt(h.temp)}°</div><div class="rn">${rain}</div><div class="wd">${arrowOf(h.dir)} ${fmt(h.wind)} km/sa${h.gust>=40?' <b style="color:#d97706">'+fmt(h.gust)+'</b>':''}</div></div>`}).join('')+'</div>';
@@ -752,7 +834,7 @@ function renderRain(){
     const amt=p50!=null?(p90<0.2?'yok denecek kadar az':`${fmt(p10,1)}–${fmt(p90,1)} mm (çoğunlukla ~${fmt(p50,1)})`):fmt(d.psum,1)+' mm';
     return`<div class="rday rv${lv}" onclick="openDay('${d.d}')"><div><div class="dn">${dname(d.d,F.today)} <span class="dd">${dshort(d.d)}</span></div><div class="vd">${ic} ${snow&&lv>=3?txt.replace('Yağmur','Kar').replace('yağacak','kar yağacak'):txt}</div></div>
       <div class="big">%${fmt(d.pop*100)}</div>
-      <div class="meta">🕐 ${win.length?win.map(w=>w[0]+'–'+w[1]).join(', '):(d.pop>=0.4?'saat belirsiz':'yağışlı saat yok')}<br>💧 Miktar: ${amt}${peak&&peak.prec>=0.5?`<br>⚡ En yoğun: ${peak.t.slice(11,16)} (${fmt(peak.prec,1)} mm/sa)`:''}<br>🗳️ ${yes}/${votes.length} model yağmur diyor${any!=null?` · senaryoların %${fmt(any*100)}’inde damla düşüyor`:''}</div></div>`}).join('');
+      <div class="meta">${d.pop>=0.2&&d.psum>=0.3?`🌂 Tür: <b>${dayKind(d)}</b><br>`:''}🕐 ${win.length?win.map(w=>w[0]+'–'+w[1]).join(', '):(d.pop>=0.4?'saat belirsiz':'yağışlı saat yok')}<br>💧 Miktar: ${amt}${peak&&peak.prec>=0.5?`<br>⚡ En yoğun: ${peak.t.slice(11,16)} (${fmt(peak.prec,1)} mm/sa)`:''}<br>🗳️ ${yes}/${votes.length} model yağmur diyor${any!=null?` · senaryoların %${fmt(any*100)}’inde damla düşüyor`:''}</div></div>`}).join('');
   // nowcast
   const m=D.main&&D.main.minutely_15;
   if(m&&m.precipitation&&m.precipitation.some(ok)){
@@ -924,7 +1006,7 @@ function renderHourly(){
     options:{...common,scales:{...common.scales,y:{beginAtZero:true}}}});
   const h48=F.hours.slice(Math.max(start,0),Math.max(start,0)+48);
   $('#hTable').innerHTML='<tr><th>Saat</th><th></th><th>Sıcaklık</th><th class="hide-m">±</th><th>Yağış</th><th>Olas.</th><th>Rüzgâr</th><th class="hide-m">Hamle</th><th class="hide-m">Nem</th><th class="hide-m">Bulut</th><th class="hide-m">Model</th></tr>'+
-   h48.map(h=>{const hr=+h.t.slice(11,13);const[ic]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,night:hr<6||hr>=19});
+   h48.map(h=>{const hr=+h.t.slice(11,13);const[ic]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,snowF:h.snowF,showerF:h.showerF,night:hr<6||hr>=19});
     return`<tr><td>${hr===0||h===h48[0]?'<b>'+dname(h.d,F.today)+'</b> ':''}${h.t.slice(11,16)}</td><td>${ic}</td><td><b>${fmt(h.temp,1)}°</b></td><td class="mute hide-m">${fmt(1.28*h.sig,1)}</td><td>${h.prec>=0.05?fmt(h.prec,1)+' mm':'–'}</td><td>%${fmt((h.pop||0)*100)}</td><td>${fmt(h.wind)} ${dirTxt(h.dir)}</td><td class="hide-m">${fmt(h.gust)}</td><td class="hide-m">%${fmt(h.rh)}</td><td class="hide-m">%${fmt(h.cloud)}</td><td class="mute hide-m">${h.n}</td></tr>`}).join('');
 }
 function renderDaily(){
