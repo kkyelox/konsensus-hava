@@ -352,7 +352,7 @@ async function getJSON(url,timeout=30000){
   const host=new URL(url).host;const max=host.startsWith('previous-runs')?2:host.startsWith('ensemble')?2:4;
   for(let a=0;;a++){
     try{return await limited(host,max,()=>getJSON1(url,timeout))}
-    catch(e){if((a<4&&/concurrent|429|Too many/i.test(e.message))||(a<1&&/Failed to fetch|NetworkError|Load failed/i.test(e.message))){await new Promise(r=>setTimeout(r,800*(a+1)+Math.random()*400));continue}throw e}
+    catch(e){if((a<4&&/concurrent|429|Too many|overloaded|503|502/i.test(e.message))||(a<1&&/Failed to fetch|NetworkError|Load failed/i.test(e.message))){await new Promise(r=>setTimeout(r,800*(a+1)+Math.random()*400));continue}throw e}
   }
 }
 async function getJSON1(url,timeout){
