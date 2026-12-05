@@ -45,6 +45,25 @@ main{margin-top:-58px;padding:0 12px 40px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
 .tabs button{border:0;background:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .tabs button.on{background:var(--acc);color:#fff}
+.kchk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+.khero{border-radius:16px;padding:16px;color:#fff;background:linear-gradient(135deg,#14532d,#16a34a)}
+.khero.none{background:linear-gradient(135deg,#7c2d12,#c2410c)}
+.khero .big{font-size:24px;font-weight:800;margin:4px 0}
+.khero .sub{opacity:.92;font-size:13.5px;line-height:1.6}
+.kday{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.kday.win{border-color:#16a34a;box-shadow:0 0 0 2px #bbf7d0}
+.kday .kh{display:grid;grid-template-columns:70px 34px 1fr auto;gap:8px;align-items:center;padding:10px 12px;cursor:pointer}
+.kday .kh .ic{font-size:28px}
+.kday .kh .m{font-size:12.5px;color:var(--mute);line-height:1.5}
+.kday .kh .m b{color:var(--ink)}
+.ksc{font-weight:800;font-size:15px;border-radius:10px;padding:4px 8px;color:#fff;min-width:42px;text-align:center}
+.kbody{display:none;padding:0 12px 12px}
+.kday.open .kbody{display:block}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kt{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.kt .k{font-size:11px;color:var(--mute)}.kt .v{font-weight:700;font-size:14px}.kt .x{font-size:11px;color:var(--mute)}
+.kbar{height:6px;border-radius:3px;background:#e2e8f0;margin-top:4px;overflow:hidden}.kbar i{display:block;height:100%}
+@media(max-width:700px){.kgrid{grid-template-columns:repeat(2,1fr)}.kday .kh{grid-template-columns:62px 30px 1fr auto}}
 .wi{display:inline-block;vertical-align:middle;overflow:visible}
 td .wi{font-size:22px}
 .view{display:none}.view.on{display:block}
@@ -237,6 +256,7 @@ a{color:var(--acc)}
   <div class="tabs" id="tabs">
     <button data-v="ozet" class="on">Özet</button>
     <button data-v="yagmur">☔ Yağmur</button>
+    <button data-v="kamp">⛺ Kamp</button>
     <button data-v="saatlik">Saatlik</button>
     <button data-v="gunluk">16 Gün</button>
     <button data-v="dogruluk">Doğruluk & Tutarlılık</button>
@@ -260,6 +280,19 @@ a{color:var(--acc)}
       <h3>Olasılık ve beklenen miktar</h3><div class="chart sm"><canvas id="cR"></canvas></div><p class="note">Çubuk: beklenen yağış (mm/saat) · çizgi: olasılık (%) · gölge: senaryoların %10–%90 aralığı (mm)</p></div>
     <div class="card"><h2>Modeller ne diyor?</h2><p class="hint">Her modelin günlük toplam yağışı (mm). Mavi = en az 0,5 mm yağış diyor.</p><div class="tscroll"><table class="vote" id="rVote"></table></div></div>
     <div class="card"><h2>Bu konumda yağmur tahmini ne kadar tutuyor?</h2><div id="rSkill"></div></div>
+  </section>
+
+  <section class="view" id="v-kamp">
+    <div class="card" id="kHero"><p class="mute">Kamp verisi hazırlanıyor…</p></div>
+    <div class="card"><h2>Ayarlar</h2>
+      <div class="seg" id="kMin"><button data-m="2">En az 2 gün</button><button data-m="3">En az 3 gün</button></div>
+      <label class="kchk"><input type="checkbox" id="kBuf"> Bir gün öncesi ve sonrası da yağmursuz olsun (zemin kuru, çadır kuru toplanır)</label>
+      <p class="note">Bulut şart değil: yağmursuz ve rüzgârı makul günler uygun sayılır. Konumu üstteki aramadan değiştirebilirsin. Bildirim için uygulamadaki ⛺ ekranından il ekle.</p></div>
+    <div class="card"><h2>🛰️ Şu anki bulutluluk — uydu ölçümü</h2><div id="kSat"><p class="mute">Uydu verisi alınıyor…</p></div>
+      <div class="chart sm"><canvas id="cKS"></canvas></div><p class="note">Yeşil: uydudan hesaplanan bulutluluk (%) · gri kesikli: modellerin tahmini (%). Uydu yalnızca gündüz ölçebilir.</p></div>
+    <div class="card"><h2>16 günlük kamp puanı</h2><p class="hint">Yeşil çubuk = kampa uygun gün. Koyu yeşil = önerilen aralık.</p><div class="chart sm"><canvas id="cKP"></canvas></div></div>
+    <div class="card"><h2>Gün gün ayrıntı</h2><p class="hint">Güne dokun → tüm değerler. “Saat saat” ile o günün saatlik paneli açılır.</p><div id="kDays"></div></div>
+    <div class="card"><h2>🎒 Hazırlık önerileri</h2><div id="kTips"></div></div>
   </section>
 
   <section class="view" id="v-saatlik">
@@ -316,6 +349,7 @@ a{color:var(--acc)}
 <nav class="bnav" id="bnav">
   <button data-v="ozet" class="on"><span>🏠</span>Özet</button>
   <button data-v="yagmur"><span>☔</span>Yağmur</button>
+  <button data-v="kamp"><span>⛺</span>Kamp</button>
   <button data-v="saatlik"><span>⏱️</span>Saatlik</button>
   <button data-v="gunluk"><span>📅</span>16 Gün</button>
   <button data-v="dogruluk"><span>🎯</span>Doğruluk</button>
@@ -684,6 +718,7 @@ const dirTxt=d=>d==null?'':['K','KD','D','GD','G','GB','B','KB'][Math.round(d/45
 function renderAll(){
   renderNow();renderSummary();renderDays();renderHourly();renderDaily();renderVerification();renderConsistency();renderRain();renderMyLog();renderServerLog();renderSources();renderMethod();
   if(map)updateMap();
+  if(document.getElementById('v-kamp').classList.contains('on'))renderCamp();
 }
 function renderNow(){
   const c=D.main&&D.main.current;const d0=F.days[0];
@@ -972,6 +1007,153 @@ function renderBaro(){
       scales:{x:{grid:{color:c=>c.index===now?'#0f172a':'transparent',lineWidth:c=>c.index===now?2:0},ticks:{maxTicksLimit:innerWidth<700?7:12,maxRotation:0}},
         y:{position:'left',ticks:{callback:v=>v}},y1:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:v=>v+'%'}}}}});
 }
+/* ============ ⛺ KAMP SEKMESİ ============ */
+let KC={key:null,daily:null,sat:null,err:null,loading:false};
+const kMin=()=>{const v=+load('wx_kmin',2);return v===3?3:2};
+const kBuf=()=>load('wx_kbuf',true)!==false;
+const uvTxt2=u=>u<3?'düşük':u<6?'orta':u<8?'yüksek':u<11?'çok yüksek':'aşırı';
+const windTxt=w=>w<6?'sakin':w<12?'hafif esinti':w<20?'hafif rüzgâr':w<29?'orta rüzgâr':w<39?'sert rüzgâr':w<50?'çok sert':'fırtına';
+const satCloud=(g,cs)=>{if(!ok(g)||!ok(cs)||cs<60)return null;const k=g/cs;if(k>=1)return 0;if(k<=0.25)return 100;return Math.round(Math.pow((1-k)/0.75,1/3.4)*100)};
+async function loadCamp(){
+  const key=LOC.lat.toFixed(3)+','+LOC.lon.toFixed(3);
+  if(KC.key===key&&KC.daily&&Date.now()-KC.t<30*60e3)return;
+  if(KC.loading)return;KC.loading=true;KC.err=null;
+  const ll=`latitude=${LOC.lat}&longitude=${LOC.lon}&timezone=auto`;
+  const [d,sat]=await Promise.allSettled([
+    getJSON(`https://api.open-meteo.com/v1/forecast?${ll}&forecast_days=16&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,uv_index_max,sunshine_duration,daylight_duration,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,cloud_cover_mean,relative_humidity_2m_mean,pressure_msl_mean,dew_point_2m_mean,sunrise,sunset`),
+    getJSON(`https://satellite-api.open-meteo.com/v1/archive?${ll}&hourly=shortwave_radiation,shortwave_radiation_clear_sky&past_days=1&forecast_days=1&models=satellite_radiation_seamless`)]);
+  KC.key=key;KC.t=Date.now();KC.loading=false;
+  KC.daily=d.status==='fulfilled'?d.value.daily:null;if(!KC.daily)KC.err=d.reason&&d.reason.message;
+  KC.sat=sat.status==='fulfilled'?sat.value.hourly:null;
+}
+function campDays(){
+  const dd=KC.daily;if(!dd)return[];
+  return dd.time.map((t,i)=>{
+    const fd=F.days.find(x=>x.d===t);
+    const votes=MODELS.map(m=>modelDaySum(m.id,t)).filter(v=>v!=null);
+    const dryF=votes.length?votes.filter(v=>v<0.5).length/votes.length:null;
+    const pop=fd?fd.pop:(dd.precipitation_probability_max[i]??50)/100;
+    const dry=dryF!=null?(dryF+(1-pop))/2:1-pop;
+    const g=dd.wind_gusts_10m_max[i]??20,tx=dd.temperature_2m_max[i],tn=dd.temperature_2m_min[i];
+    let tempS=ok(tx)?clamp((tx-4)/12,0,1):.6;if(ok(tx)&&tx>32)tempS*=clamp((38-tx)/6,0,1);if(ok(tn)&&tn<2)tempS*=clamp(1+(tn-2)/10,.2,1);
+    const windS=clamp((55-g)/30,0,1);
+    const score=Math.round(100*(.6*dry+.2*tempS+.2*windS));
+    const good=(dryF==null||dryF>=.75)&&pop<.45&&g<50&&score>=60;
+    return{d:t,i,fd,votes,dryF,pop,dry,score,good,tx,tn,ax:dd.apparent_temperature_max[i],an:dd.apparent_temperature_min[i],uv:dd.uv_index_max[i],
+      sun:dd.sunshine_duration[i]/3600,dl:dd.daylight_duration[i]/3600,mm:fd?fd.psum:dd.precipitation_sum[i],w:dd.wind_speed_10m_max[i],g,dir:dd.wind_direction_10m_dominant[i],
+      cl:dd.cloud_cover_mean[i],rh:dd.relative_humidity_2m_mean[i],p:dd.pressure_msl_mean[i],dp:dd.dew_point_2m_mean[i],sr:(dd.sunrise[i]||'').slice(11),ss:(dd.sunset[i]||'').slice(11)};
+  });
+}
+function campWindow(ks,minD,buf){
+  for(let i=0;i<ks.length;i++){
+    if(ks[i].d<=F.today)continue;
+    let len=0;while(i+len<ks.length&&ks[i+len].good&&len<3)len++;
+    if(len<minD)continue;
+    let afterUnknown=false;
+    if(buf){
+      if(i>0&&ks[i-1].dry<.7)continue;
+      while(len>=minD&&i+len<ks.length&&ks[i+len].dry<.7)len--;
+      if(len<minD)continue;afterUnknown=i+len>=ks.length;
+    }
+    const w=ks.slice(i,i+len);
+    return{a:w[0].d,b:w[w.length-1].d,len,days:w,score:Math.round(mean(w.map(x=>x.score))),afterUnknown,
+      tn:Math.min(...w.map(x=>x.tn)),tx:Math.max(...w.map(x=>x.tx)),an:Math.min(...w.map(x=>x.an)),g:Math.max(...w.map(x=>x.g)),
+      cl:mean(w.map(x=>x.cl)),pop:Math.max(...w.map(x=>x.pop)),uv:Math.max(...w.map(x=>x.uv)),rh:mean(w.map(x=>x.rh)),sun:mean(w.map(x=>x.sun)),models:Math.min(...w.map(x=>x.votes.length))};
+  }
+  return null;
+}
+const kRange=(a,b)=>a===b?`${dname(a,F.today)} ${dshort(a)}`:`${dshort(a)} – ${dshort(b)} (${dname(a,F.today)}–${dname(b,F.today)})`;
+const scCol=s=>s>=75?'#15803d':s>=60?'#65a30d':s>=45?'#d97706':'#dc2626';
+async function renderCamp(){
+  if(!LOC||!F.days)return;
+  const host=$('#kHero');
+  if(!KC.daily||KC.key!==LOC.lat.toFixed(3)+','+LOC.lon.toFixed(3))host.innerHTML='<p class="mute">⛺ Kamp verisi alınıyor…</p>';
+  // ayarlar
+  $('#kMin').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',+b.dataset.m===kMin());b.onclick=()=>{store('wx_kmin',+b.dataset.m);renderCamp()}});
+  const cb=$('#kBuf');cb.checked=kBuf();cb.onchange=()=>{store('wx_kbuf',cb.checked);renderCamp()};
+  await loadCamp();
+  if(!KC.daily){host.innerHTML=`<p class="mute">Kamp verisi alınamadı${KC.err?': '+esc(KC.err):''}. Birkaç dakika sonra tekrar dene.</p>`;return}
+  const ks=campDays();const W=campWindow(ks,kMin(),kBuf());
+  // kahraman kart
+  if(W){const lead=dayDiff(F.today,W.a);
+    const conf=W.models<=2||lead>=12?'düşük (uzak tarih, az model)':W.models<=4||lead>=7?'orta':'yüksek';
+    host.innerHTML=`<div class="khero"><div>⛺ ${esc(LOC.name)} için en yakın ideal kamp aralığı</div>
+      <div class="big">${kRange(W.a,W.b)}</div>
+      <div class="sub">${lead===1?'Yarın başlıyor':lead+' gün sonra'} · ${W.len} gün · kamp puanı <b>${W.score}/100</b> · güven ${conf}<br>
+      🌧️ yağış ihtimali en fazla %${fmt(W.pop*100)} · ☁️ bulut ort. %${fmt(W.cl)} · ☀️ ~${fmt(W.sun,1)} sa güneş/gün<br>
+      🌡️ ${fmt(W.tn)}…${fmt(W.tx)}°C (hissedilen en düşük ${fmt(W.an)}°) · 💨 hamle en fazla ${fmt(W.g)} km/sa · 💧 nem ort. %${fmt(W.rh)} · UV en fazla ${fmt(W.uv,1)} (${uvTxt2(W.uv)})<br>
+      ${kBuf()?(W.afterUnknown?'✔️ önceki gün kuru · sonraki gün henüz tahmin dışında':'✔️ önceki ve sonraki gün de kuru'):''}</div></div>`;
+  }else{
+    const best=ks.filter(x=>x.d>F.today).sort((a,b)=>b.score-a.score)[0];
+    host.innerHTML=`<div class="khero none"><div>⛺ ${esc(LOC.name)}</div><div class="big">16 gün içinde uygun aralık yok</div>
+      <div class="sub">Art arda ${kMin()} yağmursuz gün${kBuf()?' (öncesi/sonrası kuru)':''} bulunamadı.${best?`<br>En iyi tek gün: <b>${dname(best.d,F.today)} ${dshort(best.d)}</b> · puan ${best.score} · yağış %${fmt(best.pop*100)}`:''}
+      ${kMin()===3||kBuf()?'<br>İpucu: “En az 2 gün” seç ya da öncesi/sonrası şartını kapat.':''}</div></div>`;
+  }
+  renderCampSat();
+  // puan grafiği
+  killChart('kp');
+  charts.kp=new Chart($('#cKP'),{type:'bar',data:{labels:ks.map(x=>dname(x.d,F.today)+' '+dshort(x.d).split(' ')[0]),datasets:[
+    {label:'Kamp puanı',data:ks.map(x=>x.score),backgroundColor:ks.map(x=>W&&x.d>=W.a&&x.d<=W.b?'#15803d':x.good?'#86efac':x.dry<.5?'#93c5fd':'#e2e8f0'),borderRadius:6},
+    {type:'line',label:'Yağış ihtimali %',data:ks.map(x=>Math.round(x.pop*100)),borderColor:'#2563eb',borderWidth:2,pointRadius:2,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{min:0,max:100}}}});
+  // günler
+  const tile=(k,v,x,bar,col)=>`<div class="kt"><div class="k">${k}</div><div class="v">${v}</div>${x?`<div class="x">${x}</div>`:''}${bar!=null?`<div class="kbar"><i style="width:${clamp(bar,0,100)}%;background:${col||'#2563eb'}"></i></div>`:''}</div>`;
+  $('#kDays').innerHTML=ks.map((x,idx)=>{
+    const inW=W&&x.d>=W.a&&x.d<=W.b;const fd=x.fd;
+    const [ic,tx]=fd?dayIcon(fd):['❔',''];
+    const kind=fd&&fd.psum>=0.2?dayKind(fd):'yağış yok';
+    const dpT=ok(x.tn)&&ok(x.dp)?x.tn-x.dp:null;
+    const cond=dpT==null?'–':dpT<1.5||x.rh>=90?'yüksek (çadır içi ıslanır, havalandır)':dpT<4?'orta':'düşük';
+    const prev=idx>0?ks[idx-1].p:null;const dP=prev!=null&&ok(x.p)?x.p-prev:null;
+    const presTr=dP==null?'':dP>=4?'↗ yükseliyor (hava düzeliyor)':dP<=-4?'↘ düşüyor (bozulma eğilimi)':'→ sabit';
+    return`<div class="kday${inW?' win open':''}" id="kd-${x.d}"><div class="kh" onclick="this.parentElement.classList.toggle('open')">
+      <div><b>${dname(x.d,F.today)}</b><div class="m">${dshort(x.d)}</div></div><div class="ic">${ic}</div>
+      <div class="m"><b>${fmt(x.tx)}° / ${fmt(x.tn)}°</b> · ☔ %${fmt(x.pop*100)} · 💨 ${fmt(x.g)} km/sa<br>${tx}${inW?' · <b style="color:#15803d">önerilen</b>':x.good?' · uygun':''}</div>
+      <div class="ksc" style="background:${scCol(x.score)}">${x.score}</div></div>
+      <div class="kbody"><div class="kgrid">
+        ${tile('🌡️ En yüksek / en düşük',`${fmt(x.tx,1)}° / ${fmt(x.tn,1)}°`,`gece için ${x.tn<0?'kışlık tulum':x.tn<5?'konfor ≤0°C tulum':x.tn<10?'3 mevsim tulum':'yazlık tulum'}`)}
+        ${tile('🥶 Hissedilen',`${fmt(x.ax,1)}° / ${fmt(x.an,1)}°`,'rüzgâr ve nem etkisiyle')}
+        ${tile('☔ Yağış',`%${fmt(x.pop*100)} · ${fmt(x.mm,1)} mm`,`${kind}${x.votes.length?` · ${x.votes.filter(v=>v>=0.5).length}/${x.votes.length} model yağış diyor`:''}`,x.pop*100,'#2563eb')}
+        ${tile('☁️ Bulutluluk',`%${fmt(x.cl)}`,x.cl<30?'açık':x.cl<60?'parçalı':x.cl<85?'çok bulutlu':'kapalı',x.cl,'#94a3b8')}
+        ${tile('☀️ Güneşlenme',`${fmt(x.sun,1)} sa`,`gün uzunluğu ${fmt(x.dl,1)} sa`,x.dl?x.sun/x.dl*100:null,'#f59e0b')}
+        ${tile('🕶️ UV indeksi',fmt(x.uv,1),uvTxt2(x.uv)+(x.uv>=6?' · güneş kremi şart':x.uv>=3?' · şapka önerilir':''),x.uv/11*100,x.uv>=8?'#dc2626':x.uv>=6?'#f97316':x.uv>=3?'#eab308':'#22c55e')}
+        ${tile('🌬️ Rüzgâr',`${fmt(x.w)} km/sa ${dirTxt(x.dir)}`,windTxt(x.w),x.w/60*100,'#0d9488')}
+        ${tile('💨 Hamle',`${fmt(x.g)} km/sa`,x.g>=50?'⚠️ çadır için tehlikeli':x.g>=35?'kazık + gergi ipi şart':'sorun yok',x.g/70*100,x.g>=50?'#dc2626':x.g>=35?'#f97316':'#0d9488')}
+        ${tile('💧 Nem',`%${fmt(x.rh)}`,`çiğ noktası ${fmt(x.dp,1)}°C`,x.rh,'#38bdf8')}
+        ${tile('🫧 Yoğuşma / çiy riski',cond.split(' ')[0],cond.includes('(')?cond.slice(cond.indexOf('(')+1,-1):'')}
+        ${tile('🧭 Basınç (deniz sev.)',`${fmt(x.p,1)} hPa`,presTr)}
+        ${tile('🌅 Gün doğumu / batımı',`${x.sr} – ${x.ss}`,'')}
+      </div><button class="btn" onclick="openDay('${x.d}')">🕐 Saat saat gör</button></div></div>`}).join('');
+  // öneriler
+  const T=[];const ref=W?W:null;const days=W?W.days:ks.slice(1,4);
+  const tn=Math.min(...days.map(x=>x.tn)),an=Math.min(...days.map(x=>x.an)),g=Math.max(...days.map(x=>x.g)),uv=Math.max(...days.map(x=>x.uv)),rh=mean(days.map(x=>x.rh));
+  T.push(`🛏️ <b>Uyku tulumu:</b> gece en düşük ${fmt(tn)}°C (hissedilen ${fmt(an)}°C) → ${tn<-5?'ekstrem kışlık (konfor −10°C), mat R-değeri ≥4':tn<0?'kışlık tulum (konfor −5°C), yalıtımlı mat (R ≥3)':tn<5?'konfor 0°C tulum + yalıtımlı mat':tn<10?'3 mevsim tulum (konfor 5°C)':'yazlık tulum yeter'}.`);
+  T.push(`⛺ <b>Rüzgâr:</b> hamle en fazla ${fmt(g)} km/sa → ${g>=50?'kamp önerilmez ya da korunaklı yer seç':g>=35?'tüm gergi iplerini bağla, çadırın dar ucunu rüzgâra ver':g>=20?'gergi ipleri önerilir':'rüzgâr sorun değil'}.`);
+  if(rh>=85)T.push(`💧 <b>Nem yüksek (ort. %${fmt(rh)}):</b> çadırı havalandır, ıslak eşyaları dış çadıra koyma, yedek çorap al.`);
+  if(uv>=3)T.push(`🕶️ <b>UV ${fmt(uv,1)} (${uvTxt2(uv)}):</b> güneş kremi ve şapka.`);
+  if(tn<2)T.push('❄️ <b>Don riski:</b> su şişelerini gece çadır içinde tut, gaz ocağı soğukta zayıflar (izobütan karışımlı kartuş kullan).');
+  if(W&&W.days.some(x=>x.cl>70))T.push('☁️ Bulutlu ama yağışsız günler var — gündüz serin geçer, kat kat giyin.');
+  $('#kTips').innerHTML='<ul style="margin:0;padding-left:18px">'+T.map(t=>`<li style="margin:6px 0">${t}</li>`).join('')+'</ul>';
+}
+function renderCampSat(){
+  const el=$('#kSat'),h=KC.sat;killChart('ks');
+  if(!h){el.innerHTML='<p class="mute">Uydu verisi şu an alınamadı.</p>';return}
+  const pts=h.time.map((t,i)=>({t,c:satCloud(h.shortwave_radiation[i],h.shortwave_radiation_clear_sky[i])}));
+  const valid=pts.filter(p=>p.c!=null);
+  if(!valid.length){el.innerHTML='<p class="mute">Şu an gece ya da güneş çok alçakta; uydu bulutluluğu yalnızca gündüz hesaplanabilir. Gün doğduktan ~1 saat sonra tekrar bak.</p>';return}
+  const last=valid[valid.length-1];const today=valid.filter(p=>p.t.startsWith(F.today)),yest=valid.filter(p=>!p.t.startsWith(F.today));
+  const mh=F.hours.find(x=>x.t===last.t);
+  el.innerHTML=`<div class="grid">
+    <div class="kpi"><div class="l">Son uydu ölçümü (${last.t.slice(11,16)})</div><div class="v">%${last.c}</div><div class="l">${last.c<20?'açık':last.c<50?'az bulutlu':last.c<80?'parçalı/çok bulutlu':'kapalı'}${mh&&ok(mh.cloud)?` · modeller %${fmt(mh.cloud)} demişti`:''}</div></div>
+    <div class="kpi"><div class="l">Bugün gündüz ortalaması</div><div class="v">${today.length?'%'+Math.round(mean(today.map(p=>p.c))):'–'}</div><div class="l">${today.length} saatlik ölçüm</div></div>
+    <div class="kpi"><div class="l">Dün gündüz ortalaması</div><div class="v">${yest.length?'%'+Math.round(mean(yest.map(p=>p.c))):'–'}</div><div class="l">${yest.length} saatlik ölçüm</div></div>
+  </div><p class="note">Kaynak: Meteosat uydusunun ölçtüğü yüzey güneş ışınımı (EUMETSAT, Open-Meteo üzerinden). Bulutluluk = ölçülen ışınımın açık gökyüzü değerine oranından (Kasten–Czeplak bağıntısı) hesaplanır; ~1–2 saat gecikmeli, ~5 km çözünürlüklü. Sis ve ince bulut karışabilir.</p>`;
+  const lab=pts.filter(p=>p.c!=null||true).filter((p,i)=>i>=6&&i<=pts.length-1);
+  charts.ks=new Chart($('#cKS'),{type:'line',data:{labels:lab.map(p=>(p.t.startsWith(F.today)?'':'dün ')+p.t.slice(11,13)),datasets:[
+    {label:'Uydu %',data:lab.map(p=>p.c),borderColor:'#16a34a',backgroundColor:'#16a34a',borderWidth:2.5,pointRadius:3,spanGaps:false,tension:.3},
+    {label:'Model %',data:lab.map(p=>{const m=F.hours.find(x=>x.t===p.t);return m&&ok(m.cloud)?Math.round(m.cloud):null}),borderColor:'#94a3b8',borderDash:[5,4],borderWidth:1.5,pointRadius:0,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10,maxRotation:0}},y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}}});
+}
 function renderRecent(){
   const r=load('wx_recent',[]);const k=l=>(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2);
   $('#recent').innerHTML=r.map((l,i)=>`<button data-i="${i}" class="${LOC&&k(l)===k(LOC)?'on':''}">${esc(l.name)}</button>`).join('');
@@ -1176,6 +1358,7 @@ async function go(loc,how,silent){
 function showTab(v){document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo({top:0,behavior:'instant'});document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(v==='harita'){initMap();setTimeout(()=>map.invalidateSize(),60)}
   if(v==='harita'&&SRC.gibs)renderSources();
+  if(v==='kamp')renderCamp();
   Object.values(charts).forEach(c=>c.resize());}
 document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.onclick=()=>showTab(b.dataset.v));
 document.querySelectorAll('#hRange button').forEach(b=>b.onclick=()=>{hRangeH=+b.dataset.h;document.querySelectorAll('#hRange button').forEach(x=>x.classList.toggle('on',x===b));renderHourly()});
@@ -1210,7 +1393,7 @@ setInterval(async()=>{
 },120000);
 if(window.HavaApp&&window.HavaApp.openCamp){const c=$('#campb');c.style.display='';c.onclick=()=>{try{window.HavaApp.openCamp()}catch(e){}}}
 if(window.HavaApp){const b=$('#appw');b.style.display='';b.onclick=()=>{try{window.HavaApp.openSettings()}catch(e){}}}
-const TABS=['ozet','yagmur','saatlik','gunluk','dogruluk','harita','kaynak'];
+const TABS=['ozet','yagmur','kamp','saatlik','gunluk','dogruluk','harita','kaynak'];
 function fromHash(){const h=location.hash.slice(1);if(TABS.includes(h))showTab(h)}
 window.addEventListener('hashchange',fromHash);
 (function start(){
