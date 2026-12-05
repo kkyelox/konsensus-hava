@@ -49,7 +49,7 @@ main{margin-top:-58px;padding:0 12px 40px}
 .khero{border-radius:16px;padding:16px;color:#fff;background:linear-gradient(135deg,#14532d,#16a34a)}
 .khero.none{background:linear-gradient(135deg,#7c2d12,#c2410c)}
 .khero .big{font-size:24px;font-weight:800;margin:4px 0}
-.khero .sub{opacity:.92;font-size:13.5px;line-height:1.6}
+.khero .ksub{opacity:.92;font-size:13.5px;line-height:1.6}
 .kday{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
 .kday.win{border-color:#16a34a;box-shadow:0 0 0 2px #bbf7d0}
 .kday .kh{display:grid;grid-template-columns:70px 34px 1fr auto;gap:8px;align-items:center;padding:10px 12px;cursor:pointer}
@@ -1079,15 +1079,15 @@ async function renderCamp(){
     const conf=W.models<=2||lead>=12?'düşük (uzak tarih, az model)':W.models<=4||lead>=7?'orta':'yüksek';
     host.innerHTML=`<div class="khero"><div>⛺ ${esc(LOC.name)} için en yakın ideal kamp aralığı</div>
       <div class="big">${kRange(W.a,W.b)}</div>
-      <div class="sub">${lead===1?'Yarın başlıyor':lead+' gün sonra'} · ${W.len} gün · kamp puanı <b>${W.score}/100</b> · güven ${conf}<br>
+      <div class="ksub">${lead===1?'Yarın başlıyor':lead+' gün sonra'} · ${W.len} gün · kamp puanı <b>${W.score}/100</b> · güven ${conf}<br>
       🌧️ yağış ihtimali en fazla %${fmt(W.pop*100)} · ☁️ bulut ort. %${fmt(W.cl)} · ☀️ ~${fmt(W.sun,1)} sa güneş/gün<br>
       🌡️ ${fmt(W.tn)}…${fmt(W.tx)}°C (hissedilen en düşük ${fmt(W.an)}°) · 💨 hamle en fazla ${fmt(W.g)} km/sa · 💧 nem ort. %${fmt(W.rh)} · UV en fazla ${fmt(W.uv,1)} (${uvTxt2(W.uv)})<br>
       ${kBuf()?(W.afterUnknown?'✔️ önceki gün kuru · sonraki gün henüz tahmin dışında':'✔️ önceki ve sonraki gün de kuru'):''}</div></div>`;
   }else{
     const best=ks.filter(x=>x.d>F.today).sort((a,b)=>b.score-a.score)[0];
     host.innerHTML=`<div class="khero none"><div>⛺ ${esc(LOC.name)}</div><div class="big">16 gün içinde uygun aralık yok</div>
-      <div class="sub">Art arda ${kMin()} yağmursuz gün${kBuf()?' (öncesi/sonrası kuru)':''} bulunamadı.${best?`<br>En iyi tek gün: <b>${dname(best.d,F.today)} ${dshort(best.d)}</b> · puan ${best.score} · yağış %${fmt(best.pop*100)}`:''}
-      ${kMin()===3||kBuf()?'<br>İpucu: “En az 2 gün” seç ya da öncesi/sonrası şartını kapat.':''}</div></div>`;
+      <div class="ksub">Art arda ${kMin()} yağmursuz gün${kBuf()?' (öncesi/sonrası kuru)':''} bulunamadı.${best?`<br>En iyi tek gün: <b>${dname(best.d,F.today)} ${dshort(best.d)}</b> · puan ${best.score} · yağış %${fmt(best.pop*100)}`:''}
+      ${kMin()===3||kBuf()?'<br>İpucu: '+[kMin()===3?'“En az 2 gün” seç':'',kBuf()?'öncesi/sonrası şartını kapat':''].filter(Boolean).join(' ya da ')+'.':''}</div></div>`;
   }
   renderCampSat();
   // puan grafiği
