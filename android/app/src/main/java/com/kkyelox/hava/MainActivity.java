@@ -142,6 +142,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String locationMode() { return Loc.globalMode(app); }
 
+        /** Kamp şehirleri (bildirim listesiyle ortak) */
+        @JavascriptInterface
+        public String campList() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            try {
+                for (Camp.City c : Camp.cities(app)) {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("name", c.name); o.put("sub", c.sub); o.put("lat", c.lat); o.put("lon", c.lon);
+                    a.put(o);
+                }
+            } catch (Exception ignored) { }
+            return a.toString();
+        }
+
+        @JavascriptInterface
+        public void campAdd(String name, String sub, double lat, double lon) {
+            Camp.add(app, name, sub == null ? "" : sub, lat, lon);
+            CampTicker.ensure(app);
+        }
+
+        @JavascriptInterface
+        public void campRemove(int idx) {
+            Camp.remove(app, idx);
+            CampTicker.ensure(app);
+        }
+
         @JavascriptInterface
         public void openCamp() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, CampActivity.class)));
