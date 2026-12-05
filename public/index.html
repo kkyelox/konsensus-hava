@@ -1392,6 +1392,7 @@ function showTab(v){document.querySelectorAll('#tabs button,#bnav button').forEa
   if(v==='harita'){initMap();setTimeout(()=>map.invalidateSize(),60)}
   if(v==='harita'&&SRC.gibs)renderSources();
   if(v==='kamp')renderCamp();
+  {const nc=document.getElementById('nowCard');if(nc)nc.style.display=v==='kamp'?'none':''}
   Object.values(charts).forEach(c=>c.resize());}
 document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.onclick=()=>showTab(b.dataset.v));
 document.querySelectorAll('#hRange button').forEach(b=>b.onclick=()=>{hRangeH=+b.dataset.h;document.querySelectorAll('#hRange button').forEach(x=>x.classList.toggle('on',x===b));renderHourly()});
