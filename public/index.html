@@ -124,7 +124,7 @@ th{color:var(--mute);font-weight:600;font-size:12px;position:sticky;top:0;backgr
 .summary{background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #dbeafe;border-radius:14px;padding:12px 14px}
 .summary li{margin:3px 0}
 .summary ul{margin:6px 0 0;padding-left:18px}
-#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-140%);z-index:2500;background:rgba(15,23,42,.88);color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px 7px 12px;border-radius:999px;display:flex;gap:8px;align-items:center;transition:transform .3s;box-shadow:0 6px 20px rgba(15,23,42,.25);white-space:nowrap}#upd.on{transform:translate(-50%,0)}#upd .sp{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.snap canvas{visibility:hidden}
+#upd{position:fixed;left:50%;bottom:calc(var(--nav,66px) + env(safe-area-inset-bottom) + 12px);transform:translate(-50%,180%);opacity:0;z-index:2500;background:rgba(15,23,42,.88);color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px 7px 12px;border-radius:999px;display:flex;gap:8px;align-items:center;transition:transform .3s,opacity .3s;pointer-events:none;box-shadow:0 6px 20px rgba(15,23,42,.25);white-space:nowrap}#upd.on{transform:translate(-50%,0);opacity:1}#upd .sp{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.snap canvas{visibility:hidden}
 #loading{position:fixed;inset:0;background:rgba(238,243,249,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3000;gap:12px;font-weight:600}
 .spin{width:42px;height:42px;border:4px solid #cbd5e1;border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -484,7 +484,7 @@ const _lib={};
 function need(n){return _lib[n]||(_lib[n]=Promise.all(LIBS[n].map(u=>new Promise((res,rej)=>{let e;if(u.endsWith('.css')){e=document.createElement('link');e.rel='stylesheet';e.href=u}else{e=document.createElement('script');e.src=u;e.async=true}e.onload=res;e.onerror=()=>{delete _lib[n];rej(new Error(n+' yüklenemedi'))};document.head.appendChild(e)}))))}
 need('chart').catch(()=>{});
 /* ---- son görünümü anında göster (veri arkada yenilenir) ---- */
-const SNAP=['nowCard','summary','hStrip','dayStrip','ozetKpi','rDays','rHeat'];
+const SNAP=['nowCard','summary','hStrip','dayStrip','dayList','ozetKpi','rDays','rHeat'];
 const snapKey=l=>(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2);
 function saveSnap(){try{const o={k:snapKey(LOC),t:Date.now(),hb:document.querySelector('header').style.background,h:{}};for(const id of SNAP){const e=document.getElementById(id);if(e)o.h[id]=e.innerHTML}localStorage.setItem('wx_snap',JSON.stringify(o))}catch(e){}}
 function loadSnap(l){try{const o=JSON.parse(localStorage.getItem('wx_snap')||'null');if(!o||o.k!==snapKey(l)||Date.now()-o.t>12*36e5)return false;for(const id in o.h){const e=document.getElementById(id);if(e)e.innerHTML=o.h[id]}if(o.hb)document.querySelector('header').style.background=o.hb;return true}catch(e){return false}}
@@ -1474,7 +1474,7 @@ let lastFull=Date.now();
 async function go(loc,how,silent){
   lastFull=Date.now();
   if(how&&window.HavaApp){try{window.HavaApp.onLocation(+loc.lat,+loc.lon,String(loc.name||''),how==='gps')}catch(e){}}
-  LOC=loc;store('wx_loc',loc);pushRecent(loc);renderRecent();if(!silent){closeDay();if(loadSnap(loc)){document.body.classList.add('snap');$('#upd').classList.add('on')}else $('#loading').style.display='flex';}status('Bağlanılıyor…');
+  LOC=loc;store('wx_loc',loc);pushRecent(loc);renderRecent();if(!silent){closeDay();if(loadSnap(loc)){document.body.classList.add('snap');$('#upd').classList.add('on');$('#loading').style.display='none'}else $('#loading').style.display='flex';}status('Bağlanılıyor…');
   initSources();D={fc:{},prev:{},ens:{}};V={};F={};
   if(loc.geoOk!==undefined)setSrc('geo',loc.geoOk,'');else setSrc('geo',true,'');
   await fetchAll(loc.lat,loc.lon);
