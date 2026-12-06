@@ -268,7 +268,7 @@ header{background:linear-gradient(160deg,#0b1f3a 0%,#1d4ed8 65%,#0ea5e9 100%);pa
 .hbar{display:flex;align-items:center;justify-content:space-between;min-height:40px}
 .brand{font-size:19px!important;font-weight:800;letter-spacing:-.2px}
 .brand small{display:none}
-.hbtn{border:0!important;width:44px;height:44px;border-radius:14px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;display:grid!important;place-items:center;cursor:pointer;flex:0 0 auto;padding:0!important;font-size:16px!important}
+.hbtn{border:0!important;width:44px;height:44px;border-radius:14px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0!important;font-size:16px!important}
 .hbtn::before{content:none!important}
 .hbtn .ico{width:22px;height:22px}
 .hbtn:active{transform:scale(.94)}
@@ -853,10 +853,12 @@ function precipEvent(hs){
   const pk=precipKind({rate:peakH.prec,sum,snowF:ev.reduce((a,h)=>a+h.snowF*h.prec,0)/sum,showerF:ev.reduce((a,h)=>a+h.showerF*h.prec,0)/sum,
     temp:ev.reduce((a,h)=>a+h.temp*h.prec,0)/sum,thunder:ev.some(h=>h.thunder)});
   const em=pk.thunder?'⛈️':pk.type==='snow'?'❄️':pk.type==='sleet'?'🌨️':pk.shower?'🌦️':'🌧️';
-  const end=String((+hs[j].t.slice(11,13)+1)%24).padStart(2,'0')+':00';
+  const endH=String((+hs[j].t.slice(11,13)+1)%24).padStart(2,'0')+':00';const endD=new Date(Date.parse(hs[j].t+':00Z')+36e5).toISOString().slice(0,10);
+  const end=(endD!==hs[i].d?dname(endD,F.today)+' ':'')+endH;
+  const whole=j===hs.length-1;
   const day=hs[i].d!==F.today?dname(hs[i].d,F.today)+' ':'';
   const how=pk.shower?'kısa süreli ama ani başlayıp biten':'sürekli, yayılmış';
-  return `${em} <b>${pk.text}</b> bekleniyor: ${day}${hs[i].t.slice(11,16)}–${end} (${how}; saatte en fazla ~${fmt(peakH.prec,1)} mm, toplam ~${fmt(sum,1)} mm).`;
+  return `${em} <b>${pk.text}</b> bekleniyor: ${day}${hs[i].t.slice(11,16)}’dan ${whole?'itibaren önümüzdeki saatler boyunca':end+'’e kadar'} (${how}; saatte en fazla ~${fmt(peakH.prec,1)} mm, toplam ~${fmt(sum,1)} mm).`;
 }
 function renderSummary(){
   const ds=F.days;if(!ds.length){$('#summary').innerHTML='<p class="mute">Tahmin üretilemedi.</p>';return}
