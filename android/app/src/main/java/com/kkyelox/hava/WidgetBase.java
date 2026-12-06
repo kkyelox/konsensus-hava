@@ -145,7 +145,9 @@ public abstract class WidgetBase extends AppWidgetProvider {
             v.setTextViewText(HT[k], k == 0 ? "Şimdi" : h.time.substring(11, 16));
             v.setImageViewResource(HI[k], Icons.of(h.code, h.day));
             v.setTextViewText(HV[k], fmt(h.temp) + "°");
+            v.setTextColor(HV[k], Palette.tempText(h.temp));
             v.setTextViewText(HP[k], h.pop >= 0.2 ? pct(h.pop) : "");
+            v.setTextColor(HP[k], Palette.pop(h.pop));
         }
     }
 
@@ -156,7 +158,21 @@ public abstract class WidgetBase extends AppWidgetProvider {
     static final int[] DMN = {R.id.dmn0, R.id.dmn1, R.id.dmn2, R.id.dmn3, R.id.dmn4, R.id.dmn5, R.id.dmn6};
     static final int[] DMX = {R.id.dmx0, R.id.dmx1, R.id.dmx2, R.id.dmx3, R.id.dmx4, R.id.dmx5, R.id.dmx6};
 
-    void daily(RemoteViews v, Forecast.Result r, int rows, int max) {
+    static final int[] DB = {R.id.db0, R.id.db1, R.id.db2, R.id.db3, R.id.db4, R.id.db5, R.id.db6};
+
+    void daily(RemoteViews v, Forecast.Result r, int rows, int max) { daily(v, r, rows, max, 250); }
+
+    /** wDp: widget genişliği — sıcaklık çubuğu buna göre çizilir, dar widget'ta gizlenir. */
+    void daily(RemoteViews v, Forecast.Result r, int rows, int max, int wDp) {
+        double lo = Double.NaN, hi = Double.NaN;
+        for (int k = 0; k < Math.min(rows, r.days.length); k++) {
+            Forecast.Day d = r.days[k];
+            if (!Double.isNaN(d.tmin)) lo = Double.isNaN(lo) ? d.tmin : Math.min(lo, d.tmin);
+            if (!Double.isNaN(d.tmax)) hi = Double.isNaN(hi) ? d.tmax : Math.max(hi, d.tmax);
+        }
+        boolean bars = wDp >= 200;
+        // satırdaki ağırlıklar: ad 1.3, ikon .7, yağış .9, min .7, çubuk 1.6, max .7
+        float barDp = Math.max(30, (wDp - 28) * 1.6f / 5.9f - 12);
         for (int k = 0; k < max; k++) {
             boolean on = k < rows && k < r.days.length;
             show(v, DR[k], on);
@@ -167,6 +183,11 @@ public abstract class WidgetBase extends AppWidgetProvider {
             v.setTextViewText(DP[k], d.pop >= 0.2 ? "💧" + pct(d.pop) : "");
             v.setTextViewText(DMN[k], fmt(d.tmin) + "°");
             v.setTextViewText(DMX[k], fmt(d.tmax) + "°");
+            v.setTextColor(DMX[k], Palette.tempText(d.tmax));
+            v.setTextColor(DMN[k], Palette.tempText(d.tmin));
+            v.setTextColor(DP[k], Palette.pop(d.pop));
+            show(v, DB[k], bars);
+            if (bars) v.setImageViewBitmap(DB[k], Palette.bar(lo, hi, d.tmin, d.tmax, k == 0 ? r.temp : Double.NaN, barDp));
         }
     }
 

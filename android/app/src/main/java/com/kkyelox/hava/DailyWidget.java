@@ -12,6 +12,6 @@ public class DailyWidget extends WidgetBase {
     void fill(Context c, RemoteViews v, Forecast.Result r, Loc loc, int w, int h) {
         header(v, r, loc, h >= 200);
         int rows = Math.max(2, Math.min(7, (h - 50) / 26));
-        daily(v, r, rows, 7);
+        daily(v, r, rows, 7, w);
     }
 }

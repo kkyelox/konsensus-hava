@@ -18,6 +18,6 @@ public class BigWidget extends WidgetBase {
         int rows = Math.max(0, Math.min(5, (h - 150) / 26));
         show(v, R.id.secD, rows > 0);
         show(v, R.id.secH, h >= 130);
-        daily(v, r, rows, 5);
+        daily(v, r, rows, 5, w);
     }
 }

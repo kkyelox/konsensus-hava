@@ -12,10 +12,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Konsensüs Hava — Çok Modelli 16 Günlük Tahmin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://previous-runs-api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://ensemble-api.open-meteo.com" crossorigin>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#eef3f9;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#0ea5e9;--ok:#16a34a;--mid:#d97706;--bad:#dc2626;--r:16px}
 *{box-sizing:border-box}
@@ -122,6 +124,7 @@ th{color:var(--mute);font-weight:600;font-size:12px;position:sticky;top:0;backgr
 .summary{background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #dbeafe;border-radius:14px;padding:12px 14px}
 .summary li{margin:3px 0}
 .summary ul{margin:6px 0 0;padding-left:18px}
+#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-140%);z-index:2500;background:rgba(15,23,42,.88);color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px 7px 12px;border-radius:999px;display:flex;gap:8px;align-items:center;transition:transform .3s;box-shadow:0 6px 20px rgba(15,23,42,.25);white-space:nowrap}#upd.on{transform:translate(-50%,0)}#upd .sp{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.snap canvas{visibility:hidden}
 #loading{position:fixed;inset:0;background:rgba(238,243,249,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3000;gap:12px;font-weight:600}
 .spin{width:42px;height:42px;border:4px solid #cbd5e1;border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -143,8 +146,8 @@ a{color:var(--acc)}
 .rday .big{font-size:38px;font-weight:800;line-height:1.1;margin:6px 0 2px}
 .rday .vd{font-weight:700;font-size:14px}
 .rday .meta{font-size:12px;opacity:.92;margin-top:6px;line-height:1.5}
-.rv5{background:linear-gradient(135deg,#1e3a8a,#2563eb)}.rv4{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}
-.rv3{background:linear-gradient(135deg,#b45309,#f59e0b)}.rv2{background:linear-gradient(135deg,#0f766e,#14b8a6)}.rv1{background:linear-gradient(135deg,#15803d,#22c55e)}
+.rv5{background:linear-gradient(135deg,#312e81,#4338ca)}.rv4{background:linear-gradient(135deg,#1e40af,#2563eb)}
+.rv3{background:linear-gradient(135deg,#075985,#0284c7)}.rv2{background:linear-gradient(135deg,#155e75,#0891b2)}.rv1{background:linear-gradient(135deg,#115e59,#0d9488)}
 .heat{display:flex;gap:1px;margin:6px 0 2px;border-radius:8px;overflow:hidden}
 .heat i{flex:1;height:34px;display:block}
 .heatlbl{display:flex;font-size:10.5px;color:var(--mute)}
@@ -324,6 +327,7 @@ h2{font-size:17px!important;letter-spacing:-.2px}
 </style>
 </head>
 <body>
+<div id="upd" role="status"><span class="sp"></span><span id="updt">Güncelleniyor…</span></div>
 <div id="loading"><div class="spin"></div><div>9 modelden tahmin toplanıyor…</div><div id="lstat"></div></div>
 <header><div class="wrap">
   <div class="hbar"><div class="brand">🌐 Konsensüs Hava</div>
@@ -473,7 +477,17 @@ function dname(ds,today){const n=dayDiff(today,ds);if(n===0)return'Bugün';if(n=
 function dshort(ds){const d=new Date(ds+'T12:00:00Z');return d.getUTCDate()+' '+MN[d.getUTCMonth()]}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
-function status(t){$('#lstat').textContent=t}
+function status(t){$('#lstat').textContent=t;const u=document.getElementById('updt');if(u)u.textContent='Güncelleniyor · '+t}
+/* ---- kütüphaneleri gerektiğinde yükle ---- */
+const LIBS={chart:['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'],leaflet:['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js']};
+const _lib={};
+function need(n){return _lib[n]||(_lib[n]=Promise.all(LIBS[n].map(u=>new Promise((res,rej)=>{let e;if(u.endsWith('.css')){e=document.createElement('link');e.rel='stylesheet';e.href=u}else{e=document.createElement('script');e.src=u;e.async=true}e.onload=res;e.onerror=()=>{delete _lib[n];rej(new Error(n+' yüklenemedi'))};document.head.appendChild(e)}))))}
+need('chart').catch(()=>{});
+/* ---- son görünümü anında göster (veri arkada yenilenir) ---- */
+const SNAP=['nowCard','summary','hStrip','dayStrip','ozetKpi','rDays','rHeat'];
+const snapKey=l=>(+l.lat).toFixed(2)+','+(+l.lon).toFixed(2);
+function saveSnap(){try{const o={k:snapKey(LOC),t:Date.now(),hb:document.querySelector('header').style.background,h:{}};for(const id of SNAP){const e=document.getElementById(id);if(e)o.h[id]=e.innerHTML}localStorage.setItem('wx_snap',JSON.stringify(o))}catch(e){}}
+function loadSnap(l){try{const o=JSON.parse(localStorage.getItem('wx_snap')||'null');if(!o||o.k!==snapKey(l)||Date.now()-o.t>12*36e5)return false;for(const id in o.h){const e=document.getElementById(id);if(e)e.innerHTML=o.h[id]}if(o.hb)document.querySelector('header').style.background=o.hb;return true}catch(e){return false}}
 
 // eşzamanlılık sınırlayıcı + "too many concurrent" için yeniden deneme
 const _q={};
@@ -542,14 +556,18 @@ async function fetchAll(lat,lon){
   const jobs=[];
   jobs.push(getJSON(`https://api.open-meteo.com/v1/forecast?${ll}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,pressure_msl,cloud_cover,precipitation,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,uv_index_max&past_days=10&forecast_days=16&minutely_15=precipitation&forecast_minutely_15=24`)
     .then(j=>{D.main=j;setSrc('main',true,'Analiz zamanı '+j.current.time.replace('T',' '))}).catch(e=>setSrc('main',false,e.message)).finally(tick));
+  const fcU=ids=>`https://api.open-meteo.com/v1/forecast?${ll}&forecast_days=16&hourly=${HV.join(',')}&models=${ids}`;
+  const fcAll=getJSON(fcU(MODELS.map(m=>m.id).join(',')),45000).catch(()=>null);
+  const pv=['temperature_2m'];for(let L=1;L<=7;L++)pv.push('temperature_2m_previous_day'+L,'precipitation_previous_day'+L);
+  const pvU=ids=>`https://previous-runs-api.open-meteo.com/v1/forecast?${ll}&past_days=31&forecast_days=8&hourly=${pv.join(',')}&models=${ids}`;
+  const pvGroup={};for(let g=0;g<MODELS.length;g+=3){const grp=MODELS.slice(g,g+3).map(m=>m.id);const pr=getJSON(pvU(grp.join(',')),45000).catch(()=>null);for(const id of grp)pvGroup[id]=pr}
   for(const m of MODELS){
-    jobs.push(getJSON(`https://api.open-meteo.com/v1/forecast?${ll}&forecast_days=16&hourly=${HV.join(',')}&models=${m.id}`)
+    jobs.push(fcAll.then(j=>(j&&j.hourly&&j.hourly.time)?j:getJSON(fcU(m.id)))
       .then(j=>{const h={time:j.hourly.time};for(const v of HV)h[v]=key(j.hourly,v,m.id)||[];
         const n=h.temperature_2m.filter(ok).length;if(!n)throw new Error('Bu konum için veri yok');
         h.map=mapIdx(h.time);D.fc[m.id]=h;setSrc('m_'+m.id,true,Math.round(n/24)+' günlük ufuk')})
       .catch(e=>setSrc('m_'+m.id,false,e.message)).finally(tick));
-    const pv=['temperature_2m'];for(let L=1;L<=7;L++)pv.push('temperature_2m_previous_day'+L,'precipitation_previous_day'+L);
-    jobs.push(getJSON(`https://previous-runs-api.open-meteo.com/v1/forecast?${ll}&past_days=31&forecast_days=8&hourly=${pv.join(',')}&models=${m.id}`)
+    jobs.push(pvGroup[m.id].then(j=>{const has=j&&j.hourly&&key(j.hourly,'temperature_2m_previous_day1',m.id);return has?j:getJSON(pvU(m.id))})
       .then(j=>{const h={time:j.hourly.time};for(const v of pv)h[v]=key(j.hourly,v,m.id)||null;
         if(!h['temperature_2m_previous_day1']||!h['temperature_2m_previous_day1'].some(ok))throw new Error('Arşiv yok');
         D.prev[m.id]=h;setSrc('p_'+m.id,true,'31 günlük çalıştırma arşivi')})
@@ -895,19 +913,22 @@ function renderHourStrip(){
   $('#hStrip').innerHTML=hs.map((h,k)=>{const hr=+h.t.slice(11,13);const[ic]=iconOf({cloud:h.cloud,prec:h.prec,temp:h.temp,thunder:h.thunder,fog:h.fog,snowF:h.snowF,showerF:h.showerF,night:hr<7||hr>=18});
     return`<div class="hs${k===0?' cur':''}"><div class="h">${k===0?'Şimdi':(hr===0?dname(h.d,F.today):String(hr).padStart(2,'0'))}</div><div class="i">${ic}</div><div class="t">${fmt(h.temp)}°</div><div class="p">${(h.pop||0)>=0.2?'%'+fmt(h.pop*100):''}</div></div>`}).join('');
 }
+/* ortak sıcaklık renk skalası (widget'larla aynı): soğuk mor-mavi → sıcak kırmızı */
+const TSC=[[-10,[129,140,248]],[0,[96,165,250]],[8,[34,211,238]],[15,[52,211,153]],[21,[250,204,21]],[27,[251,146,60]],[34,[239,68,68]]];
+function tcol(t){if(!isFinite(t))return'#94a3b8';if(t<=TSC[0][0])return`rgb(${TSC[0][1]})`;for(let i=1;i<TSC.length;i++)if(t<=TSC[i][0]){const f=(t-TSC[i-1][0])/(TSC[i][0]-TSC[i-1][0]),a=TSC[i-1][1],b=TSC[i][1];return`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*f))})`}return`rgb(${TSC[TSC.length-1][1]})`}
 function renderDayList(id){
   const ds=F.days;if(!ds.length){$(id).innerHTML='';return}
   const lo=Math.min(...ds.map(d=>d.tmin)),hi=Math.max(...ds.map(d=>d.tmax)),sp=Math.max(hi-lo,1);
   $(id).innerHTML=ds.map(d=>{const[ic,tx]=dayIcon(d);const a=(d.tmin-lo)/sp*100,b=(d.tmax-lo)/sp*100;
     return`<div class="dl" onclick="toggleDay(this)"><div class="n">${dname(d.d,F.today)}<small>${dshort(d.d)}</small></div>
     <div><div class="i">${ic}</div><div class="pp">${d.pop>=0.2?'%'+fmt(d.pop*100):''}</div></div>
-    <div class="mn">${fmt(d.tmin)}°</div><div class="rng"><i style="left:${a}%;right:${100-b}%"></i></div>
+    <div class="mn">${fmt(d.tmin)}°</div><div class="rng"><i style="left:${a}%;right:${100-b}%;background:linear-gradient(90deg,${tcol(d.tmin)},${tcol(d.tmax)})"></i></div>
     <div class="mx">${fmt(d.tmax)}° <span class="badge ${confCls(d.conf)}" style="display:block;margin:3px 0 0;text-align:center;font-size:10px;padding:1px 4px">%${fmt(d.conf*100)}</span></div>
     <div class="dlx" onclick="event.stopPropagation()"><b>${tx}</b> · Yağış ${d.psum>=0.1?fmt(d.psum,1)+' mm':'yok'} (olasılık %${fmt(d.pop*100)}) · Rüzgâr ${fmt(d.wind)} km/sa, hamle ${fmt(d.gust)}<br>Güven %${fmt(d.conf*100)} (±${fmt(1.28*d.sig,1)}°C, %80) · Model uyumu ${fmt(d.spread,1)}°${d.change!=null?' · Dünden değişim '+fmt(d.change,1)+'°':''}${d.clim?' · Normal '+fmt(d.clim.tmax)+'°/'+fmt(d.clim.tmin)+'°':''}<br><button class="btn" onclick="openDay('${d.d}')">🕐 Saat saat gör</button></div></div>`}).join('');
 }
 function toggleDay(el){const was=el.classList.contains('open');el.parentElement.querySelectorAll('.dl.open').forEach(x=>x.classList.remove('open'));if(!was)el.classList.add('open')}
 let sheetDay=null;
-function openDay(d){
+function openDay(d){if(!F||!F.days)return;
   sheetDay=d;renderSheet();
   const sh=$('#sheet');if(!sh.classList.contains('open')){sh.classList.add('open');sh.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';try{history.pushState({sheet:1},'')}catch(e){}}
 }
@@ -1453,19 +1474,21 @@ let lastFull=Date.now();
 async function go(loc,how,silent){
   lastFull=Date.now();
   if(how&&window.HavaApp){try{window.HavaApp.onLocation(+loc.lat,+loc.lon,String(loc.name||''),how==='gps')}catch(e){}}
-  LOC=loc;store('wx_loc',loc);pushRecent(loc);renderRecent();if(!silent){closeDay();$('#loading').style.display='flex';}status('Bağlanılıyor…');
+  LOC=loc;store('wx_loc',loc);pushRecent(loc);renderRecent();if(!silent){closeDay();if(loadSnap(loc)){document.body.classList.add('snap');$('#upd').classList.add('on')}else $('#loading').style.display='flex';}status('Bağlanılıyor…');
   initSources();D={fc:{},prev:{},ens:{}};V={};F={};
   if(loc.geoOk!==undefined)setSrc('geo',loc.geoOk,'');else setSrc('geo',true,'');
   await fetchAll(loc.lat,loc.lon);
   status('Doğrulama ve öğrenme…');
-  try{buildClim();runVerification();buildForecast();computeConsistency();saveLog();renderAll()}
+  try{await need('chart')}catch(e){}
+  if(!window.Chart){window.Chart=function(){return{destroy(){},resize(){},update(){}}}}
+  try{buildClim();runVerification();buildForecast();computeConsistency();saveLog();renderAll();saveSnap()}
   catch(e){console.error(e);$('#nowCard').innerHTML='<b>Hata:</b> '+esc(e.message)}
   if(!Object.keys(D.fc).length)$('#nowCard').innerHTML+='<p style="color:#dc2626">Model verisi alınamadı. İnternet bağlantını kontrol edip tekrar dene.</p>';
-  $('#loading').style.display='none';
+  $('#loading').style.display='none';$('#upd').classList.remove('on');document.body.classList.remove('snap');
 }
 const MORE=['gunluk','dogruluk','harita','kaynak'];
 function showTab(v){closeMore();document.querySelectorAll('#tabs button,#bnav button[data-v],#msheet button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#moreBtn').classList.toggle('on',MORE.includes(v));window.scrollTo({top:0,behavior:'instant'});document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  if(v==='harita'){initMap();setTimeout(()=>map.invalidateSize(),60)}
+  if(v==='harita'){need('leaflet').then(()=>{initMap();setTimeout(()=>map&&map.invalidateSize(),60)}).catch(e=>{const m=document.getElementById('map');if(m)m.innerHTML='<p class="note" style="padding:16px">Harita yüklenemedi, bağlantını kontrol et.</p>'})}
   if(v==='harita'&&SRC.gibs)renderSources();
   if(v==='kamp')renderCamp();
   {const nc=document.getElementById('nowCard');if(nc)nc.style.display=v==='kamp'?'none':''}
