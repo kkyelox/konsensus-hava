@@ -120,18 +120,19 @@ public abstract class WidgetBase extends AppWidgetProvider {
     static void show(RemoteViews v, int id, boolean on) { v.setViewVisibility(id, on ? View.VISIBLE : View.GONE); }
 
     void header(RemoteViews v, Forecast.Result r, Loc loc, boolean showStatus) {
-        v.setTextViewText(R.id.hIcon, Forecast.icon(r.code, r.isDay));
+        v.setImageViewResource(R.id.hIcon, Icons.of(r.code, r.isDay));
+        v.setInt(R.id.root, "setBackgroundResource", Icons.bg(r.code, r.isDay));
         v.setTextViewText(R.id.hTemp, fmt(r.temp) + "°");
         v.setTextViewText(R.id.hCity, cityLabel(loc));
         v.setTextViewText(R.id.hStatus, status(r));
         show(v, R.id.hStatus, showStatus);
     }
 
-    static final int[] HS = {R.id.hs0, R.id.hs1, R.id.hs2, R.id.hs3, R.id.hs4, R.id.hs5, R.id.hs6, R.id.hs7};
-    static final int[] HT = {R.id.ht0, R.id.ht1, R.id.ht2, R.id.ht3, R.id.ht4, R.id.ht5, R.id.ht6, R.id.ht7};
-    static final int[] HI = {R.id.hi0, R.id.hi1, R.id.hi2, R.id.hi3, R.id.hi4, R.id.hi5, R.id.hi6, R.id.hi7};
-    static final int[] HV = {R.id.hv0, R.id.hv1, R.id.hv2, R.id.hv3, R.id.hv4, R.id.hv5, R.id.hv6, R.id.hv7};
-    static final int[] HP = {R.id.hp0, R.id.hp1, R.id.hp2, R.id.hp3, R.id.hp4, R.id.hp5, R.id.hp6, R.id.hp7};
+    static final int[] HS = {R.id.hs0, R.id.hs1, R.id.hs2, R.id.hs3, R.id.hs4, R.id.hs5, R.id.hs6, R.id.hs7, R.id.hs8, R.id.hs9, R.id.hs10, R.id.hs11};
+    static final int[] HT = {R.id.ht0, R.id.ht1, R.id.ht2, R.id.ht3, R.id.ht4, R.id.ht5, R.id.ht6, R.id.ht7, R.id.ht8, R.id.ht9, R.id.ht10, R.id.ht11};
+    static final int[] HI = {R.id.hi0, R.id.hi1, R.id.hi2, R.id.hi3, R.id.hi4, R.id.hi5, R.id.hi6, R.id.hi7, R.id.hi8, R.id.hi9, R.id.hi10, R.id.hi11};
+    static final int[] HV = {R.id.hv0, R.id.hv1, R.id.hv2, R.id.hv3, R.id.hv4, R.id.hv5, R.id.hv6, R.id.hv7, R.id.hv8, R.id.hv9, R.id.hv10, R.id.hv11};
+    static final int[] HP = {R.id.hp0, R.id.hp1, R.id.hp2, R.id.hp3, R.id.hp4, R.id.hp5, R.id.hp6, R.id.hp7, R.id.hp8, R.id.hp9, R.id.hp10, R.id.hp11};
 
     /** n saat; step: kaç saatte bir. */
     void hourly(RemoteViews v, Forecast.Result r, int n, int step, int max) {
@@ -141,8 +142,8 @@ public abstract class WidgetBase extends AppWidgetProvider {
             show(v, HS[k], on);
             if (!on) continue;
             Forecast.Hour h = r.hours.get(idx);
-            v.setTextViewText(HT[k], k == 0 ? "Şimdi" : h.time.substring(11, 13));
-            v.setTextViewText(HI[k], Forecast.icon(h.code, h.day));
+            v.setTextViewText(HT[k], k == 0 ? "Şimdi" : h.time.substring(11, 16));
+            v.setImageViewResource(HI[k], Icons.of(h.code, h.day));
             v.setTextViewText(HV[k], fmt(h.temp) + "°");
             v.setTextViewText(HP[k], h.pop >= 0.2 ? pct(h.pop) : "");
         }
@@ -162,7 +163,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
             if (!on) continue;
             Forecast.Day d = r.days[k];
             v.setTextViewText(DNs[k], dayName(d.date, k));
-            v.setTextViewText(DI[k], Forecast.icon(d.code, true));
+            v.setImageViewResource(DI[k], Icons.of(d.code, true));
             v.setTextViewText(DP[k], d.pop >= 0.2 ? "💧" + pct(d.pop) : "");
             v.setTextViewText(DMN[k], fmt(d.tmin) + "°");
             v.setTextViewText(DMX[k], fmt(d.tmax) + "°");

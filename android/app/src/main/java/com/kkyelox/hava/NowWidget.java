@@ -11,11 +11,16 @@ public class NowWidget extends WidgetBase {
 
     void fill(Context c, RemoteViews v, Forecast.Result r, Loc loc, int w, int h) {
         v.setTextViewText(R.id.nCity, cityLabel(loc));
-        v.setTextViewText(R.id.nIcon, Forecast.icon(r.code, r.isDay));
+        v.setImageViewResource(R.id.nIcon, Icons.of(r.code, r.isDay));
+        v.setInt(R.id.root, "setBackgroundResource", Icons.bg(r.code, r.isDay));
         v.setTextViewText(R.id.nTemp, fmt(r.temp) + "°");
         int s = Math.min(w, h);
         size(v, R.id.nTemp, s < 90 ? 28 : (s < 140 ? 40 : 56));
-        size(v, R.id.nIcon, s < 90 ? 22 : (s < 140 ? 32 : 44));
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            float ic = s < 90 ? 34 : (s < 140 ? 52 : 72);
+            v.setViewLayoutWidth(R.id.nIcon, ic, android.util.TypedValue.COMPLEX_UNIT_DIP);
+            v.setViewLayoutHeight(R.id.nIcon, ic, android.util.TypedValue.COMPLEX_UNIT_DIP);
+        }
         v.setTextViewText(R.id.nDesc, Forecast.desc(r.code) + (Double.isNaN(r.feels) ? "" : " · hissedilen " + fmt(r.feels) + "°"));
         Forecast.Day d = r.days[0];
         v.setTextViewText(R.id.nExtra, "↑" + fmt(d.tmax) + "° ↓" + fmt(d.tmin) + "° · ☔ " + pct(d.pop));
