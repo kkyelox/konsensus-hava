@@ -253,17 +253,85 @@ a{color:var(--acc)}
   #results{top:48px}#results div{padding:13px 14px}
   .leaflet-control-layers-expanded{max-width:230px;font-size:12px}
 }
+
+/* ================= YENİ ARAYÜZ (mobil öncelikli) ================= */
+:root{--bg:#f1f5fb;--line:#e6ebf2;--r:18px;--nav:66px}
+html,body{max-width:100%;overflow-x:hidden}
+@supports(overflow:clip){html,body{overflow-x:clip}}
+body{background:var(--bg);padding-bottom:0!important;-webkit-tap-highlight-color:transparent}
+main,.wrap,.card,.view{min-width:0;max-width:100%}
+.grid>*,.tiles>*,.kgrid>*{min-width:0}
+.kpi .v,.tile .v{overflow-wrap:anywhere}
+canvas{max-width:100%}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;display:block}
+header{background:linear-gradient(160deg,#0b1f3a 0%,#1d4ed8 65%,#0ea5e9 100%);padding:calc(12px + env(safe-area-inset-top)) 16px 62px!important;color:#fff}
+.hbar{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+.brand{font-size:19px!important;font-weight:800;letter-spacing:-.2px}
+.brand small{display:none}
+.hbtn{border:0!important;width:44px;height:44px;border-radius:14px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;display:grid!important;place-items:center;cursor:pointer;flex:0 0 auto;padding:0!important;font-size:16px!important}
+.hbtn::before{content:none!important}
+.hbtn .ico{width:22px;height:22px}
+.hbtn:active{transform:scale(.94)}
+.hbtn.busy .ico{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.search{position:relative;display:flex;gap:8px;margin-top:12px!important;align-items:center}
+.search .sico{position:absolute;left:12px;top:12px;color:#94a3b8;pointer-events:none;z-index:1}
+.search .sico .ico{width:20px;height:20px}
+.search input{flex:1;min-width:0;height:44px;padding:0 12px 0 40px!important;border-radius:14px!important;border:0;font:inherit;font-size:16px!important;background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#results{top:52px!important;border-radius:14px}
+.recent{margin-top:10px}
+main{margin-top:-46px!important;padding:0 12px calc(var(--nav) + 22px + env(safe-area-inset-bottom))!important}
+.card{border-radius:var(--r)!important;padding:16px!important;margin-bottom:12px!important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(15,23,42,.05)!important;border:1px solid rgba(226,232,240,.6)}
+h2{font-size:17px!important;letter-spacing:-.2px}
+.tabs{display:none!important}
+.view.on{animation:viewIn .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}}
+/* alt menü */
+.bnav{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:2500;height:calc(var(--nav) + env(safe-area-inset-bottom));padding:6px 6px env(safe-area-inset-bottom)!important;background:rgba(255,255,255,.97)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -4px 20px rgba(15,23,42,.07)}
+.bnav button{flex:1;min-width:0;border:0;background:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px!important;color:#475569!important;font:inherit;font-size:11.5px!important;font-weight:700!important;border-radius:14px;cursor:pointer;position:relative;padding:0!important;min-height:0!important;isolation:isolate}
+.bnav button .ico{width:25px;height:25px;transition:transform .2s}
+.bnav button span{font-size:11.5px!important;line-height:1.1!important;filter:none!important;opacity:1!important}
+.bnav button.on{color:#1d4ed8!important}
+.bnav button.on::before{content:'';position:absolute;top:2px;left:50%;width:52px;height:32px;margin-left:-26px;border-radius:999px;background:#dbeafe;z-index:-1;animation:pill .22s ease-out}
+@keyframes pill{from{transform:scaleX(.4);opacity:0}}
+.bnav button:active .ico{transform:scale(.9)}
+@media(min-width:700px){.bnav{max-width:560px;left:50%;right:auto;width:100%;transform:translateX(-50%);border-radius:22px 22px 0 0;border:1px solid var(--line)}}
+/* Daha paneli */
+.msheet{position:fixed;inset:0;z-index:2400;pointer-events:none}
+.msheet-bg{position:absolute;inset:0;background:rgba(15,23,42,.35);opacity:0;transition:opacity .22s}
+.msheet-p{position:absolute;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:8px 10px 12px;transform:translateY(115%);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:0 -12px 30px rgba(0,0,0,.14)}
+.msheet.open{pointer-events:auto}.msheet.open .msheet-bg{opacity:1}.msheet.open .msheet-p{transform:none}
+.msheet-p button{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;padding:12px 10px;border-radius:14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.msheet-p button:active,.msheet-p button.on{background:#eff6ff}
+.msheet-p button .ico{width:26px;height:26px;color:#2563eb}
+.msheet-p b{display:block;font-size:15px}.msheet-p small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+/* kamp tablosu (gün × şehir) */
+.kmap-wrap{overflow-x:auto;margin-top:4px}
+.kmap{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.kmap th{font-size:11.5px;color:var(--mute);font-weight:700;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;background:none;position:static}
+.kmap th:first-child{width:58px}
+.kmap td{width:auto!important;min-width:0!important;height:auto}
+.kmap td.c{height:32px;border-radius:9px;text-align:center;font-weight:800;font-size:13.5px;cursor:pointer;padding:0;transition:transform .12s}
+.kmap td.c:active{transform:scale(.92)}
+.kmap td.dn{font-size:12.5px;font-weight:700;text-align:left;white-space:nowrap;padding-left:2px;cursor:default;background:none}
+.kmap td.dn small{color:var(--mute);font-weight:500}
+.krow{cursor:pointer;border-radius:12px;padding:10px 6px!important}
+.krow:active{background:#f8fafc}
+#kMin{width:auto!important;display:inline-flex!important}
+.kadd input{height:44px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)!important}.hero .t{font-size:50px!important}}
 </style>
 </head>
 <body>
 <div id="loading"><div class="spin"></div><div>9 modelden tahmin toplanıyor…</div><div id="lstat"></div></div>
 <header><div class="wrap">
-  <div class="brand">🌐 Konsensüs Hava <small>9 küresel model · 3 ansambl · uydu & radar</small></div>
+  <div class="hbar"><div class="brand">🌐 Konsensüs Hava</div>
+    <button id="appw" class="hbtn" style="display:none" title="Widget ayarları" aria-label="Widget ayarları"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
   <div class="search">
-    <input id="q" placeholder="Şehir veya ilçe ara (ör. Kadıköy, Ankara)" autocomplete="off">
-    <button id="gps">📍 Konumum</button>
-    <button id="appw" style="display:none" title="Widget ayarları">⚙ Widget</button>
-    <button id="campb" style="display:none" title="Kamp günü">⛺ Kamp</button>
+    <span class="sico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
+    <input id="q" placeholder="Şehir veya ilçe ara" autocomplete="off" enterkeyhint="search">
+    <button id="gps" class="hbtn" title="Konumum" aria-label="Konumum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
     <div id="results"></div>
   </div>
   <div class="recent" id="recent"></div>
@@ -313,8 +381,8 @@ a{color:var(--acc)}
     </div>
     <div class="card"><h2>Karşılaştırma</h2>
       <div id="kList"></div>
-      <div class="kmap-wrap"><div id="kMap"></div></div>
-      <div class="klegend"><span><i style="background:#15803d"></i>önerilen</span><span><i style="background:#86efac"></i>uygun</span><span><i style="background:#fde68a"></i>kuru ama rüzgâr/soğuk</span><span><i style="background:#93c5fd"></i>yağışlı</span></div>
+      <h3 style="margin:14px 0 6px">16 gün × şehir puanları</h3><div class="kmap-wrap"><div id="kMap"></div></div>
+      <div class="klegend"><span><i style="background:#15803d"></i>önerilen</span><span><i style="background:#86efac"></i>uygun</span><span><i style="background:#fde68a"></i>kuru ama rüzgâr/soğuk</span><span><i style="background:#bfdbfe"></i>yağışlı</span></div>
       <p class="note">Kutuya dokun → o şehrin o günkü tüm değerleri (sıcaklık, hissedilen, yağış, UV, rüzgâr, nem, basınç…).</p>
     </div>
   </section>
@@ -371,15 +439,20 @@ a{color:var(--acc)}
 
 <div class="sheet" id="sheet" aria-hidden="true"><div class="sheet-bg" onclick="closeDay()"></div><div class="sheet-panel" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
 <nav class="bnav" id="bnav">
-  <button data-v="ozet" class="on"><span>🏠</span>Özet</button>
-  <button data-v="yagmur"><span>☔</span>Yağmur</button>
-  <button data-v="kamp"><span>⛺</span>Kamp</button>
-  <button data-v="saatlik"><span>⏱️</span>Saatlik</button>
-  <button data-v="gunluk"><span>📅</span>16 Gün</button>
-  <button data-v="dogruluk"><span>🎯</span>Doğruluk</button>
-  <button data-v="harita"><span>🛰️</span>Harita</button>
-  <button data-v="kaynak"><span>📚</span>Kaynak</button>
+  <button data-v="ozet" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Özet</span></button>
+  <button data-v="yagmur"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/></svg><span>Yağmur</span></button>
+  <button data-v="kamp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 20L12 4l9.5 16z"/><path d="M9 20l3-6 3 6"/></svg><span>Kamp</span></button>
+  <button data-v="saatlik"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Saatlik</span></button>
+  <button data-more="1" id="moreBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><span>Daha</span></button>
 </nav>
+<div class="msheet" id="msheet"><div class="msheet-bg"></div><div class="msheet-p">
+  <div class="grab"></div>
+  <button data-v="gunluk"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b>16 günlük tahmin</b><small>Günlük tablo ve sıcaklık bandı</small></span></button>
+  <button data-v="dogruluk"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg><span><b>Doğruluk & tutarlılık</b><small>Modellerin bu konumdaki karnesi</small></span></button>
+  <button data-v="harita"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span><b>Uydu & radar</b><small>Canlı yağış radarı ve uydu görüntüsü</small></span></button>
+  <button data-v="kaynak"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/></svg><span><b>Kaynaklar & yöntem</b><small>Kullanılan veriler ve hesap yöntemi</small></span></button>
+  <button id="mWidget" style="display:none"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span><b>Widget ve bildirim ayarları</b><small>Uygulama widget'ları, kamp bildirimleri</small></span></button>
+</div></div>
 <script>
 "use strict";
 /* ============ yardımcılar ============ */
@@ -1141,14 +1214,14 @@ async function renderCamp(){
   }
   // şehir satırları
   $('#kList').innerHTML=sorted.map(r=>{const W=r.win;const bi=KR.indexOf(r);
-    return`<div class="krow"><div><div class="n">${esc(r.city.name)}</div><div class="w">${W?`<b>${kRange(W.a,W.b)}</b> · ☔ %${fmt(W.pop*100)} · ${fmt(W.tn)}…${fmt(W.tx)}°`:'uygun aralık yok'}</div></div>
-      ${W?`<div class="ksc" style="background:${scCol(W.score)};cursor:pointer" onclick="kOpen(${bi},${W.lead})">${W.score}</div>`:'<div class="ksc" style="background:#94a3b8">–</div>'}</div>`}).join('');
-  // ısı tablosu
-  const days=KR[0].ks;
-  $('#kMap').innerHTML=`<table class="kmap"><tr><th></th>${days.map(x=>`<th>${dname(x.d,F.today).slice(0,3)}<br>${+x.d.slice(8)}</th>`).join('')}</tr>`+
-    sorted.map(r=>{const bi=KR.indexOf(r);return`<tr><td class="nm">${esc(r.city.name)}</td>${r.ks.map((x,j)=>{
-      const inW=r.win&&x.d>=r.win.a&&x.d<=r.win.b;const bg=inW?'#15803d':x.good?'#86efac':x.isDry?'#fde68a':'#93c5fd';
-      return`<td style="background:${bg};color:${inW?'#fff':'#0f172a'}" onclick="kOpen(${bi},${j})" title="${x.score}">${x.score}</td>`}).join('')}</tr>`}).join('')+'</table>';
+    const bd=r.ks.slice(1).reduce((m,x)=>x.score>m.score?x:m,r.ks[1]);const bj=r.ks.indexOf(bd);
+    return`<div class="krow" onclick="kOpen(${bi},${W?W.lead:bj})"><div><div class="n">${esc(r.city.name)}</div><div class="w">${W?`<b>${kRange(W.a,W.b)}</b> · ☔ %${fmt(W.pop*100)} · ${fmt(W.tn)}…${fmt(W.tx)}°`:`Uygun aralık yok · en iyi gün <b style="color:#b45309">${dname(bd.d,F.today)} ${+bd.d.slice(8)}</b>`}</div></div>
+      <div class="ksc" style="background:${scCol(W?W.score:bd.score)}">${W?W.score:bd.score}</div></div>`}).join('');
+  const days=KR[0].ks,short=n=>n.length>7?n.slice(0,6)+'.':n;
+  $('#kMap').innerHTML=`<table class="kmap" style="min-width:${58+sorted.length*42}px"><thead><tr><th></th>${sorted.map(r=>`<th title="${esc(r.city.name)}">${esc(short(r.city.name))}</th>`).join('')}</tr></thead><tbody>`+
+    days.map((dx,j)=>`<tr><td class="dn">${dname(dx.d,F.today).slice(0,3)} <small>${+dx.d.slice(8)}</small></td>${sorted.map(r=>{const bi=KR.indexOf(r);const x=r.ks[j];if(!x)return'<td></td>';
+      const inW=r.win&&x.d>=r.win.a&&x.d<=r.win.b;const bg=inW?'#15803d':x.good?'#86efac':x.isDry?'#fde68a':'#bfdbfe';
+      return`<td class="c" style="background:${bg};color:${inW?'#fff':'#0f172a'}" onclick="kOpen(${bi},${j})">${x.score}</td>`}).join('')}</tr>`).join('')+'</tbody></table>';
 }
 /* gün ayrıntısı: alttan panel */
 function kOpen(ci,j){
@@ -1388,13 +1461,18 @@ async function go(loc,how,silent){
   if(!Object.keys(D.fc).length)$('#nowCard').innerHTML+='<p style="color:#dc2626">Model verisi alınamadı. İnternet bağlantını kontrol edip tekrar dene.</p>';
   $('#loading').style.display='none';
 }
-function showTab(v){document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo({top:0,behavior:'instant'});document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+const MORE=['gunluk','dogruluk','harita','kaynak'];
+function showTab(v){closeMore();document.querySelectorAll('#tabs button,#bnav button[data-v],#msheet button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#moreBtn').classList.toggle('on',MORE.includes(v));window.scrollTo({top:0,behavior:'instant'});document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(v==='harita'){initMap();setTimeout(()=>map.invalidateSize(),60)}
   if(v==='harita'&&SRC.gibs)renderSources();
   if(v==='kamp')renderCamp();
   {const nc=document.getElementById('nowCard');if(nc)nc.style.display=v==='kamp'?'none':''}
   Object.values(charts).forEach(c=>c.resize());}
-document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.onclick=()=>showTab(b.dataset.v));
+document.querySelectorAll('#tabs button,#bnav button[data-v],#msheet button[data-v]').forEach(b=>b.onclick=()=>showTab(b.dataset.v));
+function openMore(){$('#msheet').classList.add('open')}
+function closeMore(){const m=document.getElementById('msheet');if(m)m.classList.remove('open')}
+$('#moreBtn').onclick=()=>$('#msheet').classList.contains('open')?closeMore():openMore();
+$('#msheet .msheet-bg').onclick=closeMore;
 document.querySelectorAll('#hRange button').forEach(b=>b.onclick=()=>{hRangeH=+b.dataset.h;document.querySelectorAll('#hRange button').forEach(x=>x.classList.toggle('on',x===b));renderHourly()});
 
 let qT=null;
@@ -1407,11 +1485,11 @@ $('#q').addEventListener('input',e=>{clearTimeout(qT);const v=e.target.value.tri
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('#results').style.display='none'});
 $('#gps').onclick=()=>{
   if(!navigator.geolocation){alertBox('Tarayıcın konum desteklemiyor.');return}
-  $('#gps').textContent='⏳';
+  $('#gps').classList.add('busy');
   navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4);let name='Konumum',sub=`${lat}, ${lon}`;
     try{const j=await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=tr`);name=j.locality||j.city||name;sub=[j.principalSubdivision,j.countryName].filter(Boolean).join(', ')}catch(e){}
-    $('#gps').textContent='📍 Konumum';go({lat,lon,name,sub},'gps')},
-   err=>{$('#gps').textContent='📍 Konumum';alertBox('Konum alınamadı ('+err.message+'). Şehir adını arayabilirsin.')},{enableHighAccuracy:true,timeout:12000});
+    $('#gps').classList.remove('busy');go({lat,lon,name,sub},'gps')},
+   err=>{$('#gps').classList.remove('busy');alertBox('Konum alınamadı ('+err.message+'). Şehir adını arayabilirsin.')},{enableHighAccuracy:true,timeout:12000});
 };
 function alertBox(m){$('#results').innerHTML='<div class="mute">'+esc(m)+'</div>';$('#results').style.display='block'}
 window.showTab=showTab;
@@ -1425,8 +1503,7 @@ setInterval(async()=>{
     renderNow();renderHourStrip();renderRain();
   }catch(e){}
 },120000);
-if(window.HavaApp&&window.HavaApp.openCamp){const c=$('#campb');c.style.display='';c.onclick=()=>{try{window.HavaApp.openCamp()}catch(e){}}}
-if(window.HavaApp){const b=$('#appw');b.style.display='';b.onclick=()=>{try{window.HavaApp.openSettings()}catch(e){}}}
+if(window.HavaApp){const os=()=>{closeMore();try{window.HavaApp.openSettings()}catch(e){}};const b=$('#appw');b.style.display='';b.onclick=os;const m=$('#mWidget');m.style.display='';m.onclick=os}
 const TABS=['ozet','yagmur','kamp','saatlik','gunluk','dogruluk','harita','kaynak'];
 function fromHash(){const h=location.hash.slice(1);if(TABS.includes(h))showTab(h)}
 window.addEventListener('hashchange',fromHash);
