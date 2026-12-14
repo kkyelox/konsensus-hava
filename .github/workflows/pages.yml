@@ -7,18 +7,18 @@ on:
     workflows: ['Günlük tahmin kaydı ve doğrulama']
     types: [completed]
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: public }
-      - id: d
-        uses: actions/deploy-pages@v4
+      # Artifact kullanmadan yayın: public/ klasörü gh-pages dalına gönderilir
+      # (hesabın artifact kotası dolunca eski yöntem sessizce başarısız oluyordu)
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          force_orphan: true
